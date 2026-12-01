@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PAD / OS show v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "name", "driver", "routing", "effect"],
+  "properties": {
+    "version": { "const": 1 },
+    "name": { "$ref": "#/$defs/name" },
+    "driver": { "const": "akai/apc64" },
+    "routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base_note", "channel"],
+      "properties": {
+        "base_note": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "channel": { "type": "integer", "minimum": 1, "maximum": 16 }
+      }
+    },
+    "effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "color", "duration_ms"],
+      "properties": {
+        "id": { "const": "ripple" },
+        "color": {
+          "type": "array", "minItems": 3, "maxItems": 3,
+          "items": { "type": "integer", "minimum": 0, "maximum": 255 }
+        },
+        "duration_ms": { "type": "integer", "minimum": 1, "maximum": 60000 }
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string", "minLength": 1, "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "not": { "pattern": "^(con|prn|aux|nul|com[1-9]|lpt[1-9])$" }
+    }
+  }
+}

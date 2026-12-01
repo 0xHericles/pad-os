@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "aurora",
+  "driver": "akai/apc64",
+  "routing": {
+    "base_note": 36,
+    "channel": 1
+  },
+  "effect": {
+    "id": "ripple",
+    "color": [
+      117,
+      228,
+      193
+    ],
+    "duration_ms": 650
+  }
+}
