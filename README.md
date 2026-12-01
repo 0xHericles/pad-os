@@ -1,60 +1,50 @@
 # PAD / OS
 
-PAD / OS is a local performance runtime for programmable MIDI controllers. Its first use case pairs light waves on the Akai APC64 with sample playback in Ableton Live Lite. Musicians will be able to create and share shows, and developers will be able to add effects, device drivers and clients through documented interfaces.
+Play a pad and watch a wave travel across an 8×8 grid. Studio and the `pad` CLI run the same effects engine. The default Aurora show pairs a mint ripple with a musical note. You can try the whole gesture on your computer before connecting a controller.
 
-The [product mission](docs/PRODUCT-MISSION.md) contains the full specification in sections 0–24. The [roadmap](docs/ROADMAP.md) tracks milestones M0–M5 for the `0xHericles/pad-os` repository.
+## Play your first pad
 
-## Install and run the native CLI
+Install [Git](https://git-scm.com/downloads/) and [stable Rust with Cargo](https://rust-lang.org/tools/install/). Then run these commands in a terminal.
 
-From the repository root, use a current stable Rust toolchain and install the CLI from source:
+```sh
+git clone https://github.com/0xHericles/pad-os.git
+cd pad-os
+cargo run --locked -- studio
+```
+
+Open **[http://127.0.0.1:8787/](http://127.0.0.1:8787/)** and tap a pad near the center. A ripple spreads from your tap, and **Last hit** shows the pad, routed note, velocity and channel. Lower **Tap velocity** and tap again to see the difference. Studio runs in simulation with a virtual MIDI destination. Closing the tab leaves the session running. Press **Ctrl+C** in the terminal to stop it.
+
+[Getting Started](docs/guides/GETTING-STARTED.md) walks through the first build, local installation, physical setup and troubleshooting.
+
+![Aurora's mint ripple spreading from a pad in the running Studio simulator](docs/images/studio-ripple.png)
+
+*Pad 27 sends simulated note 63 on channel 1. The wave continues after the note is released.* [Idle desktop grid](docs/images/studio-idle.png) · [Playable grid on a narrow screen](docs/images/studio-mobile.png)
+
+## Install the CLI
+
+From the checkout, install the executable and try a held note. Studio's assets ship inside the binary.
 
 ```sh
 cargo install --locked --path crates/cli
 pad doctor
-pad simulate --pad 0 --velocity 102 --hold-ms 2000
-pad play aurora
+pad simulate --pad 0 --velocity 100 --hold-ms 1000
+pad studio
 ```
 
-The simulation prints the ripple frame and the musical events for one gesture. With the default mapping, holding pad 0 sends Note On for note 36 on channel 1 and releasing it sends Note Off. The demo opens no MIDI ports. After installation the executable runs on its own, including the embedded Studio view.
+With the default mapping, pad 0 sends Note On for note 36 on channel 1 and a matching Note Off on release. The simulator prints those events and opens no physical MIDI ports. To change the mapping or ripple, use `pad init my-show.json`, edit the file, then run `pad validate my-show.json` and `pad studio my-show.json`. [Shows and packs](docs/guides/SHOWS-AND-PACKS.md) · [Source installation and distribution](docs/guides/DISTRIBUTION.md)
 
-```sh
-pad init my-show.json
-pad validate my-show.json
-pad studio my-show.json
-```
+## Try an APC64 with Ableton Live Lite
 
-Open [Studio on loopback](http://127.0.0.1:8787/), tap a pad, close the tab and reopen it to see the same running session. Stop the server with Ctrl+C. The current view controls the simulator. The [Studio API](apps/studio/README.md) describes its endpoints, and the [show and pack guide](docs/guides/SHOWS-AND-PACKS.md) covers authoring and installation. Homebrew and public binary releases are still planned.
+The APC64 is the first physical driver for this multi-controller project. Its macOS Performance mode is **bench-only**. Physical testing with an APC64 and Live Lite is pending.
 
-## Run the Python reference prototype
+Use a disposable Live Set, an existing dedicated IAC bus and the CLI's explicit hardware opt-in. PAD / OS owns the APC64 LEDs while Live receives musical notes through the IAC input. The first acceptance test is one pad press, one wave, exactly one sample attack and a matching release, followed by restoration of Live's native controls. The guide covers **Track** for a sample instrument and **Remote** for a mapped clip. Simultaneous use of Live's native control surface remains experimental. [Step-by-step hardware setup](docs/guides/GETTING-STARTED.md#4-optional-hardware-bench-on-macos) · [Bench checklist and recovery](docs/guides/HARDWARE-BENCH.md) · [APC64 capability matrix](docs/protocols/APC64.md)
 
-The [APC64 Python prototype](prototype/apc64-v1/README.md) lets you play a virtual 8×8 grid, switch palettes and trigger radial, cross and spiral waves. Its experimental hardware mode uses separate MIDI outputs for LEDs and musical notes. The 14 automated tests run in software with simulated MIDI ports.
+## Project guide
 
-From the repository root, run these commands with Python 3.10 or later:
-
-```sh
-cd prototype/apc64-v1
-python3 -m unittest discover -s tests
-python3 apc64_show.py
-```
-
-Open the [local simulator](http://127.0.0.1:8787/) and click a pad. Press Ctrl+C in the terminal to stop. The prototype preserves the original APC64 behavior for comparison with the Rust runtime.
-
-## How the runtime will work
-
-The native runtime will own the device and the performance clock. Each physical pad event will take two independent paths. The musical router will send notes to the DAW and prioritize note releases under load. The effects engine will combine the show's layers into a frame, which the driver will translate into the colors and LED behaviors its device supports. The simulator will use the same engine.
-
-| Component | Planned behavior |
+| Area | Where to start |
 | --- | --- |
-| CLI and runtime | Run shows with Studio closed. Use `pad` to diagnose the environment, discover devices, create, validate and run shows, or trigger a blackout. |
-| Shows and packs | Define the clock, layers, triggers, scenes and mappings in a versioned show format. Share performances as `.padpack` archives with validated manifests. |
-| Studio | Edit and monitor shows through the local HTTP/WebSocket API. The six planned workspaces are Performance, Effects, Timeline, Mappings, Packs and Diagnostics. The grid is the visual focus, with a paper-like background, thin borders and pastel accents. |
-| Device SDK | The [grid profile guide](docs/guides/DRIVERS.md) shows how to implement coordinate mapping, event decoding and LED encoding for another grid. The APC64 is the first hardware target. Identity, firmware, modes and protocol behavior need evidence for each controller model. |
-| Distribution | Rust and Cargo are the preferred foundation for the native runtime, with Svelte and TypeScript for Studio. The platform order is macOS, Windows, then Linux. Each platform must be tested before support is announced. |
-
-## Ableton integration and hardware testing
-
-The mission defines four modes. **Simulator** uses a virtual device. In **Standalone**, the runtime controls the physical device without a DAW. **Performance** sends musical notes to Live through a virtual port while controlling the LEDs through the physical output. **Native** is experimental. The proposed MIDI proxy and Remote Script approaches would preserve Live's clip controls, faders and feedback while giving one component ownership of the physical output.
-
-The native Performance Mode backend targets macOS CoreMIDI and an existing dedicated IAC bus. It requires explicit hardware opt-in. Follow the [disposable Live Set bench guide](docs/guides/HARDWARE-BENCH.md) before opening physical ports. The Python prototype also requires disabling the APC64 control surface in Live. The first hardware test is to press and release one pad, see one wave, hear exactly one sample attack and verify its Note Off. Then restore native control and check for retriggers or stuck notes. The [APC64 capability matrix](docs/protocols/APC64.md) lists the hardware checks still outstanding. The [native runtime decision record](docs/adr/0001-native-runtime.md) explains the proposed architecture.
-
-See the [software timing measurements](docs/guides/PERFORMANCE.md) for the scope of the routing and rendering benchmarks, and the [distribution guide](docs/guides/DISTRIBUTION.md) for source installs and candidate packages.
+| Product and milestones | The [product mission](docs/PRODUCT-MISSION.md) and [M0–M5 roadmap](docs/ROADMAP.md) cover the multi-controller runtime, shows, packs, editors and distribution. |
+| Runtime | The [architecture decision](docs/adr/0001-native-runtime.md) and [performance design](docs/adr/0002-first-performance.md) describe how the effects engine, device drivers, MIDI transport and DAW note router work together. |
+| Studio and drivers | Drive the simulator through the [Studio API](apps/studio/README.md) or implement a device profile using the [driver guide](docs/guides/DRIVERS.md). |
+| Python reference | Run the [original APC64 prototype](prototype/apc64-v1/README.md) and its software tests to compare behavior with the native runtime. |
+| Timing and releases | See the [software benchmarks](docs/guides/PERFORMANCE.md), [distribution guide](docs/guides/DISTRIBUTION.md) and [changelog](CHANGELOG.md). |

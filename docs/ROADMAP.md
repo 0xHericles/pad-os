@@ -15,7 +15,7 @@ Hardware testing is pending. In its experimental hardware mode, the prototype ow
 | Foundations | Cargo workspace, source-installable CLI, device-independent frames, separate musical and LED outputs, mock and CoreMIDI transports. Hardware writes require opt-in. | Mac runtime and physical port validation. |
 | Effects and shows | Deterministic radial ripples, simultaneous pad origins, palette approximation and frame differencing. Version 1 shows and data-only packs support mappings, duration and color. Aurora is the first playable pack. | Additional effects, blending strategies, scenes, clock sync and starter packs. |
 | Ableton | Mock tests cover identity before mode writes, unknown firmware, held notes, duplicate presses, Note Off, Session re-entry and cleanup. | One pad, one wave and exactly one sample attack on a physical APC64 in Live Lite. Native coexistence requires a separate investigation. |
-| Studio | The loopback view consumes the runtime's frames and pad API. The simulator keeps running after the browser closes. | A physical performance client, event subscriptions and the editing workspaces. |
+| Studio | The [playable Performance view](../apps/studio/README.md) shows the runtime’s frames, show settings and last routed note. It supports pointer and keyboard input, narrow screens and a static reduced-motion view. Closing Studio leaves the simulator running. | A physical performance client, event subscriptions and the editing workspaces. |
 | Distribution | Local Cargo installation, CI checks and a manual workflow to build candidate archives and checksums. | Install/upgrade/removal on each target, signed releases and Homebrew. |
 
 ## Priorities
