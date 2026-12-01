@@ -1,0 +1,239 @@
+//! Native, clock-driven session for the simulator or an already identified
+//! APC64. Creating a session performs no I/O. The caller owns port handles,
+//! hardware mode negotiation and orderly cleanup before releasing those ports.
+
+pub mod apc64;
+mod engine;
+pub use engine::{Color, Engine, Frame, PadEvent, Position};
+use std::io;
+
+pub trait Transport {
+    fn send_note(&mut self, note: [u8; 3]) -> io::Result<()>;
+    fn send_led(&mut self, led: [u8; 3]) -> io::Result<()>;
+}
+
+/// Intended for bounded tests and CLI demonstrations.
+#[derive(Default, Debug)]
+pub struct RecordingTransport {
+    pub notes: Vec<[u8; 3]>,
+    pub leds: Vec<[u8; 3]>,
+}
+impl Transport for RecordingTransport {
+    fn send_note(&mut self, note: [u8; 3]) -> io::Result<()> {
+        self.notes.push(note);
+        Ok(())
+    }
+    fn send_led(&mut self, led: [u8; 3]) -> io::Result<()> {
+        self.leds.push(led);
+        Ok(())
+    }
+}
+
+/// Sink for long-running simulations that consume logical frames directly.
+#[derive(Default)]
+pub struct DiscardTransport;
+impl Transport for DiscardTransport {
+    fn send_note(&mut self, _: [u8; 3]) -> io::Result<()> {
+        Ok(())
+    }
+    fn send_led(&mut self, _: [u8; 3]) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Settings {
+    pub base_note: u8,
+    /// Musical output channel, numbered 1 to 16.
+    pub channel: u8,
+    pub color: Color,
+    pub duration_ms: u64,
+}
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            base_note: 36,
+            channel: 1,
+            color: Color::new(50, 90, 255),
+            duration_ms: 900,
+        }
+    }
+}
+
+pub struct Session {
+    settings: Settings,
+    engine: Engine,
+    display: apc64::Display,
+    held: [bool; apc64::PAD_COUNT],
+    session_view: bool,
+    stopped: bool,
+    hits: u64,
+}
+
+impl Default for Session {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+impl Session {
+    /// Construct a Session grid. Hardware callers must have already identified
+    /// the device and selected the grid on the physical controller.
+    pub fn new() -> Self {
+        Self::with_settings(Settings::default()).expect("valid default settings")
+    }
+
+    pub fn with_settings(settings: Settings) -> io::Result<Self> {
+        if settings.base_note > 64
+            || !(1..=16).contains(&settings.channel)
+            || !(1..=60_000).contains(&settings.duration_ms)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "expected base note 0..64, MIDI channel 1..16, and ripple duration 1..60000 ms",
+            ));
+        }
+        Ok(Self {
+            engine: Engine::new(
+                apc64::WIDTH,
+                apc64::HEIGHT,
+                settings.color,
+                settings.duration_ms,
+            ),
+            display: apc64::Display::new(),
+            held: [false; apc64::PAD_COUNT],
+            session_view: true,
+            stopped: false,
+            hits: 0,
+            settings,
+        })
+    }
+    pub fn frame(&self, now_ms: u64) -> Frame {
+        self.engine.frame(now_ms)
+    }
+    pub fn hit_count(&self) -> u64 {
+        self.hits
+    }
+    pub fn active_notes(&self) -> usize {
+        self.held.iter().filter(|h| **h).count()
+    }
+
+    /// Pass exactly one complete raw MIDI message including framing bytes.
+    /// Input routing never waits for a render tick.
+    pub fn process_midi(
+        &mut self,
+        bytes: &[u8],
+        now_ms: u64,
+        io: &mut impl Transport,
+    ) -> io::Result<()> {
+        if self.stopped {
+            return Ok(());
+        }
+        match apc64::decode(bytes) {
+            Some(apc64::Input::SessionView(false)) => {
+                self.session_view = false;
+                self.engine.clear();
+                self.release_all(io)
+            }
+            Some(apc64::Input::SessionView(true)) if !self.session_view => {
+                self.release_all(io)?;
+                self.display.invalidate();
+                self.session_view = true;
+                Ok(())
+            }
+            Some(apc64::Input::Pad(event)) if self.session_view => {
+                self.process_pad(event, now_ms, io)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Route a normalized pad event from a device or simulator. Positions
+    /// outside this session's grid are ignored.
+    pub fn process_pad(
+        &mut self,
+        event: PadEvent,
+        now_ms: u64,
+        io: &mut impl Transport,
+    ) -> io::Result<()> {
+        if self.stopped || !self.session_view {
+            return Ok(());
+        }
+        let (position, velocity) = match event {
+            PadEvent::Pressed { position, velocity } if velocity <= 127 => (position, velocity),
+            PadEvent::Released { position } => (position, 0),
+            _ => return Ok(()),
+        };
+        let Some(pad) = apc64::pad_id(position) else {
+            return Ok(());
+        };
+        if velocity == 0 {
+            return self.release_one(pad, io);
+        }
+        if self.held[usize::from(pad)] {
+            return Ok(());
+        }
+        // A failed write may have partially reached the device. Mark it before
+        // sending, so cleanup can always issue the matching release.
+        self.held[usize::from(pad)] = true;
+        io.send_note([
+            0x90 + (self.settings.channel - 1),
+            self.settings.base_note + pad,
+            velocity,
+        ])?;
+        self.hits = self.hits.saturating_add(1);
+        self.engine.trigger(position, velocity, now_ms);
+        Ok(())
+    }
+
+    pub fn tick(&mut self, now_ms: u64, io: &mut impl Transport) -> io::Result<()> {
+        if self.session_view && !self.stopped {
+            self.display.paint(&self.engine.frame(now_ms), io)?;
+        }
+        Ok(())
+    }
+
+    fn release_one(&mut self, pad: u8, io: &mut impl Transport) -> io::Result<()> {
+        if self.held[usize::from(pad)] {
+            io.send_note([
+                0x80 + (self.settings.channel - 1),
+                self.settings.base_note + pad,
+                0,
+            ])?;
+            self.held[usize::from(pad)] = false;
+        }
+        Ok(())
+    }
+
+    fn release_all(&mut self, io: &mut impl Transport) -> io::Result<()> {
+        let mut error = None;
+        for pad in 0..apc64::PAD_COUNT as u8 {
+            if let Err(e) = self.release_one(pad, io) {
+                error.get_or_insert(e);
+            }
+        }
+        error.map_or(Ok(()), Err)
+    }
+
+    /// Stop animation and send pending releases, even if the physical device
+    /// is already gone. A new physical connection requires a new session.
+    pub fn disconnect(&mut self, io: &mut impl Transport) -> io::Result<()> {
+        self.stopped = true;
+        self.session_view = false;
+        self.engine.clear();
+        self.release_all(io)
+    }
+
+    /// Release notes before clearing the owned LED grid. Both operations are
+    /// attempted on failure. Repeated calls retry pending writes.
+    pub fn shutdown(&mut self, io: &mut impl Transport) -> io::Result<()> {
+        self.stopped = true;
+        self.engine.clear();
+        let notes = self.release_all(io);
+        let leds = if self.session_view {
+            self.display.paint(&self.engine.frame(0), io)
+        } else {
+            Ok(())
+        };
+        notes.and(leds)
+    }
+}

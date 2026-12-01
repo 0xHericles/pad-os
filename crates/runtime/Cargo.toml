@@ -1,0 +1,9 @@
+[package]
+name = "pad-runtime"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Deterministic pad effects and independent musical routing for PAD / OS"
+
+[lib]
+name = "pad_runtime"
