@@ -39,6 +39,13 @@ pub struct Frame {
 }
 
 impl Frame {
+    pub(crate) fn black(width: u8, height: u8) -> Self {
+        Self {
+            width,
+            height,
+            pixels: vec![Color::default(); usize::from(width) * usize::from(height)],
+        }
+    }
     pub fn width(&self) -> u8 {
         self.width
     }
@@ -94,6 +101,7 @@ struct Wave {
 }
 
 /// One ripple per origin bounds work by grid area, even on repeated input.
+#[derive(Clone)]
 pub struct Engine {
     width: u8,
     height: u8,

@@ -60,12 +60,72 @@ impl Default for Settings {
     }
 }
 
+/// A bounded copy of logical wave state and grid ownership. A visual worker
+/// can render this at its own clock time without accessing the musical route.
+#[derive(Clone)]
+pub struct VisualSnapshot {
+    engine: Engine,
+    owns_grid: bool,
+    generation: u64,
+}
+
+impl VisualSnapshot {
+    pub fn owns_grid(&self) -> bool {
+        self.owns_grid
+    }
+}
+
+/// Physical display cache owned by a visual worker. A consumer may discard
+/// intermediate snapshots; a mode change still forces a complete repaint.
+pub struct OutputGrid {
+    display: apc64::Display,
+    generation: Option<u64>,
+}
+
+impl Default for OutputGrid {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+impl OutputGrid {
+    pub fn new() -> Self {
+        Self {
+            display: apc64::Display::new(),
+            generation: None,
+        }
+    }
+
+    pub fn paint(
+        &mut self,
+        state: &VisualSnapshot,
+        now_ms: u64,
+        io: &mut impl Transport,
+    ) -> io::Result<()> {
+        if !state.owns_grid {
+            return Ok(());
+        }
+        if self.generation != Some(state.generation) {
+            self.display.invalidate();
+            self.generation = Some(state.generation);
+        }
+        self.display.paint(&state.engine.frame(now_ms), io)
+    }
+
+    /// Clear the grid while the caller still owns it. Do not call after the
+    /// physical view has changed or the device has disconnected.
+    pub fn blackout(&mut self, io: &mut impl Transport) -> io::Result<()> {
+        self.display
+            .paint(&Frame::black(apc64::WIDTH, apc64::HEIGHT), io)
+    }
+}
+
 pub struct Session {
     settings: Settings,
     engine: Engine,
     display: apc64::Display,
     held: [bool; apc64::PAD_COUNT],
     session_view: bool,
+    generation: u64,
     stopped: bool,
     hits: u64,
 }
@@ -102,11 +162,20 @@ impl Session {
             display: apc64::Display::new(),
             held: [false; apc64::PAD_COUNT],
             session_view: true,
+            generation: 0,
             stopped: false,
             hits: 0,
             settings,
         })
     }
+    pub fn visual_snapshot(&self) -> VisualSnapshot {
+        VisualSnapshot {
+            engine: self.engine.clone(),
+            owns_grid: self.session_view && !self.stopped,
+            generation: self.generation,
+        }
+    }
+
     pub fn frame(&self, now_ms: u64) -> Frame {
         self.engine.frame(now_ms)
     }
@@ -137,6 +206,7 @@ impl Session {
             Some(apc64::Input::SessionView(true)) if !self.session_view => {
                 self.release_all(io)?;
                 self.display.invalidate();
+                self.generation = self.generation.wrapping_add(1);
                 self.session_view = true;
                 Ok(())
             }

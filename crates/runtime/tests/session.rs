@@ -223,7 +223,7 @@ fn rapid_input_releases_every_note_without_any_render_ticks() {
     assert_eq!(session.hit_count(), 4096);
     assert_eq!(io.notes.len(), 8192);
     assert!(io.leds.is_empty());
-    for pair in io.notes.chunks_exact(2) {
+    for pair in io.notes.as_chunks::<2>().0 {
         assert_eq!(pair[0][0], 0x90);
         assert_eq!(pair[1], [0x80, pair[0][1], 0]);
     }
@@ -245,4 +245,73 @@ fn logical_frame_diff_handles_first_frame_no_change_and_resized_grids() {
     );
     let resized = Engine::new(3, 3, color, 100).frame(0);
     assert_eq!(after.changes(Some(&resized)).count(), 10);
+}
+
+#[test]
+fn independent_visual_worker_accepts_latest_snapshot_after_skipped_mode_changes() {
+    use pad_runtime::OutputGrid;
+    let mut grid = OutputGrid::new();
+    let (mut session, mut io) = (Session::new(), RecordingTransport::default());
+    session.process_midi(&[0x96, 0, 110], 0, &mut io).unwrap();
+    let first = session.visual_snapshot();
+    grid.paint(&first, 0, &mut io).unwrap();
+    assert_eq!(io.leds.len(), 64);
+    assert!(io.leds[0][2] > 0);
+    io.leds.clear();
+
+    session.process_midi(&LEAVE, 5, &mut io).unwrap();
+    let away = session.visual_snapshot();
+    assert!(!away.owns_grid());
+    grid.paint(&away, 6, &mut io).unwrap();
+    assert!(io.leds.is_empty());
+    session.process_midi(&ENTER, 10, &mut io).unwrap();
+    session.process_midi(&LEAVE, 15, &mut io).unwrap();
+    session.process_midi(&ENTER, 20, &mut io).unwrap();
+    // Intermediate snapshots were dropped, including both transitions.
+    grid.paint(&session.visual_snapshot(), 21, &mut io).unwrap();
+    assert_eq!(io.leds, (0..64).map(|i| [0x90, i, 0]).collect::<Vec<_>>());
+    assert_eq!(io.notes, [[0x90, 36, 110], [0x80, 36, 0]]);
+}
+
+#[test]
+fn stalled_visual_output_can_never_hold_the_musical_session() {
+    use pad_runtime::OutputGrid;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    struct Stalled {
+        started: Option<mpsc::Sender<()>>,
+        resume: mpsc::Receiver<()>,
+    }
+    impl Transport for Stalled {
+        fn send_note(&mut self, _: [u8; 3]) -> io::Result<()> {
+            panic!("visual worker must not route notes");
+        }
+        fn send_led(&mut self, _: [u8; 3]) -> io::Result<()> {
+            if let Some(started) = self.started.take() {
+                started.send(()).unwrap();
+                self.resume.recv_timeout(Duration::from_secs(3)).unwrap();
+            }
+            Ok(())
+        }
+    }
+    let (started_tx, started_rx) = mpsc::channel();
+    let (resume_tx, resume_rx) = mpsc::channel();
+    let (mut s, mut io) = (Session::new(), RecordingTransport::default());
+    s.process_midi(&[0x96, 0, 110], 0, &mut io).unwrap();
+    let visual = s.visual_snapshot();
+    let worker = std::thread::spawn(move || {
+        let mut port = Stalled {
+            started: Some(started_tx),
+            resume: resume_rx,
+        };
+        let mut grid = OutputGrid::new();
+        grid.paint(&visual, 0, &mut port).unwrap();
+        grid.blackout(&mut port).unwrap();
+    });
+    started_rx.recv_timeout(Duration::from_secs(3)).unwrap();
+    s.process_midi(&[0x86, 0, 0], 10, &mut io).unwrap();
+    assert_eq!(io.notes, [[0x90, 36, 110], [0x80, 36, 0]]);
+    resume_tx.send(()).unwrap();
+    worker.join().unwrap();
 }
