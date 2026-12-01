@@ -18,3 +18,5 @@ dist/
 *.aif
 *.aiff
 *.mp3
+
+/target/

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ec">
+  <title>Performance · PAD / OS Studio</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/studio.js" defer></script>
+</head>
+<body>
+  <header class="masthead"><span class="wordmark">PAD <i>/</i> OS</span><span>Studio</span></header>
+  <main>
+    <section class="canvas" aria-labelledby="performance-title">
+      <div class="heading"><h1 id="performance-title">Performance</h1><span class="status" id="status" role="status">Connecting</span></div>
+      <div class="surface">
+        <div class="surface-label"><span>APC64</span><span>Virtual device</span></div>
+        <div class="grid" id="grid" role="group" aria-label="Simulated APC64 pad grid"></div>
+      </div>
+    </section>
+    <aside aria-label="Performance controls">
+      <h2>Pad input</h2>
+      <p>Tap a pad to play the current show. Each tap sends a press and release to the simulator.</p>
+      <div class="velocity"><label for="velocity">Velocity</label><output id="velocity-display" for="velocity">100</output></div>
+      <input id="velocity" type="range" min="1" max="127" value="100">
+      <dl><div><dt>Device</dt><dd>Simulator</dd></div><div><dt>Pad hits</dt><dd id="hits">—</dd></div><div><dt>Held notes</dt><dd id="held">—</dd></div><div><dt>MIDI output</dt><dd>Simulated</dd></div></dl>
+      <p class="note">Colors approximate the LEDs. The runtime stays active when you close Studio.</p>
+      <p id="action-error" role="alert"></p>
+    </aside>
+  </main>
+</body>
+</html>

@@ -8,6 +8,16 @@ The [APC64 Python proof of concept](../prototype/apc64-v1/README.md) preserves t
 
 Hardware testing is pending. In its experimental hardware mode, the prototype owns the LEDs, requires the APC64 control surface to be disabled in Live, and sends notes through a dedicated virtual port. Restoring Live's control surface after a show and preserving its native controls *during* a show require separate tests. Each milestone below still has open acceptance criteria.
 
+## Native implementation status
+
+| Area | Current evidence | Open gate |
+| --- | --- | --- |
+| Foundations | Cargo workspace, source-installable CLI, device-independent frames, separate musical and LED outputs, mock and CoreMIDI transports. Hardware writes require opt-in. | Mac runtime and physical port validation. |
+| Effects and shows | Deterministic radial ripples, simultaneous pad origins, palette approximation and frame differencing. Version 1 shows and data-only packs support mappings, duration and color. Aurora is the first playable pack. | Additional effects, blending strategies, scenes, clock sync and starter packs. |
+| Ableton | Mock tests cover identity before mode writes, unknown firmware, held notes, duplicate presses, Note Off, Session re-entry and cleanup. | One pad, one wave and exactly one sample attack on a physical APC64 in Live Lite. Native coexistence requires a separate investigation. |
+| Studio | The loopback view consumes the runtime's frames and pad API. The simulator keeps running after the browser closes. | A physical performance client, event subscriptions and the editing workspaces. |
+| Distribution | Local Cargo installation, CI checks and a manual workflow to build candidate archives and checksums. | Install/upgrade/removal on each target, signed releases and Homebrew. |
+
 ## Priorities
 
 1. **Reliable musical input.** Give the runtime exclusive ownership of the physical port and prioritize Note On and Note Off over disposable animation frames. A slow animation or client must never delay a note release.
@@ -40,3 +50,17 @@ Hardware testing is pending. In its experimental hardware mode, the prototype ow
 - [ ] Port ownership, blackout, shutdown, and recovery are predictable, tested, and documented. The capability matrix reports physical APC64 compatibility and Native Mode status separately.
 - [ ] Studio controls the real runtime and has passed visual and functional review against the reference. Critical paths have automated tests with reproducible results.
 - [ ] A developer can implement an effect, driver, or client using the guides, examples, and schemas. The private GitHub repository contains the project history, ADRs, CI, contribution guidelines, changelog, and release process.
+
+## Delivery order and hardware gates
+
+| Order | Dependency | Evidence required to close the gate | Equipment |
+| --- | --- | --- | --- |
+| 1. Prove one musical gesture | Reviewed APC64 and DAW message fixtures | One physical-style press generates one wave and one Note On. Holding, duplicate input and either release encoding produce exactly one Note Off. Two pads remain independent. Session re-entry redraws the grid and shutdown releases held notes. | Deterministic simulator and mock ports |
+| 2. Install the native slice | Gate 1 | Install the CLI locally, run diagnostics and the deterministic demo, and confirm that starting the simulator opens zero physical ports. Reject ambiguous endpoints and hardware writes without opt-in. | Build host |
+| 3. Validate Performance Mode | Gate 2 | On macOS identify the device before mode changes. Press, hold, release, interrupt, reconnect and restore native control. Record the MIDI trace and sample attack count in a disposable Live Set. | **Mac + APC64 + Live Lite** |
+| 4. Author and replay a show | Gate 1 | Validate a versioned show and pack, reject invalid formats and unsafe inputs, then replay the same show twice with identical frames and notes. | Simulator |
+| 5. Observe and control the runtime | Gates 2 and 4 | Drive real runtime events through a loopback client and verify continuity when the view closes. Expand editing, clock synchronization and per-mode diagnostics behind repeatable tests. | Simulator first; hardware evidence for physical timing |
+| 6. Qualify a distribution | Gates 2, 4 and 5 | Build, install and remove a checked artifact for each claimed platform. Record checksums and measured timing under load. Exercise an actual instrument workflow before announcing hardware support. | Target OS; **APC64 for physical claims** |
+| 7. Investigate Native Mode | Gate 3 | Compare a proxy with a Remote Script adapter. Verify clip feedback, faders, transport, mode changes and restoration with one owner of the physical MIDI output. | **Mac + APC64 + supported Live version** |
+
+Gate 3 can proceed alongside show, pack and Studio work. Record hardware observations separately from software regression results.

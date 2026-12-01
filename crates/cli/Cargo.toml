@@ -1,0 +1,16 @@
+[package]
+name = "pad-cli"
+version.workspace = true
+edition.workspace = true
+description = "Local PAD / OS runtime and simulator CLI"
+publish.workspace = true
+
+[[bin]]
+name = "pad"
+path = "src/main.rs"
+
+[dependencies]
+pad-runtime = { path = "../runtime" }
+pad-midi = { path = "../midi" }
+pad-shows = { path = "../shows" }
+pad-studio = { path = "../studio" }

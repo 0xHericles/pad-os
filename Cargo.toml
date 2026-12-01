@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["crates/runtime", "crates/midi", "crates/shows", "crates/studio", "crates/cli"]
+default-members = ["crates/cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
