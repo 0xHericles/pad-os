@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -40,48 +40,48 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="logo"><div class="mark">✦</div><div><div class="eyebrow">PERFORMANCE LAB / 001</div><div class="brand">LUMEN <span>/ APC64</span></div><div class="subbrand">Light engine · ondas e pulsos reativos</div></div></div>
-    <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">Carregando...</span></div>
+    <div class="logo"><div class="mark">✦</div><div><div class="eyebrow">PERFORMANCE LAB / 001</div><div class="brand">LUMEN <span>/ APC64</span></div><div class="subbrand">Light engine · reactive waves and pulses</div></div></div>
+    <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">Loading...</span></div>
   </header>
   <main class="main">
     <section class="panel">
-      <div class="panel-heading"><div><h2>MATRIZ REATIVA <span style="color:#8b91a8">/ 8 × 8</span></h2><p>Toque em qualquer pad para criar uma onda.</p></div><div class="pills"><span class="micro">64 RGB</span><span class="micro">MIDI</span></div></div>
+      <div class="panel-heading"><div><h2>REACTIVE GRID <span style="color:#8b91a8">/ 8 × 8</span></h2><p>Tap any pad to trigger a wave.</p></div><div class="pills"><span class="micro">64 RGB</span><span class="micro">MIDI</span></div></div>
       <div class="apc-shell">
         <div class="device">
           <div class="device-top"><span>AKAI PROFESSIONAL</span><span class="name">APC64</span></div>
-          <div class="pad-area"><div class="rails" aria-hidden="true"><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i></div><div id="grid" class="grid" role="group" aria-label="Matriz de pads interativa 8 por 8"></div><div class="rails" aria-hidden="true"><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i></div></div>
+          <div class="pad-area"><div class="rails" aria-hidden="true"><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i></div><div id="grid" class="grid" role="group" aria-label="Interactive 8-by-8 pad grid"></div><div class="rails" aria-hidden="true"><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i></div></div>
           <div class="device-controls" aria-hidden="true"><i class="smallpad"></i><i class="smallpad"></i><i class="smallpad"></i><i class="smallpad"></i><i class="smallpad"></i><i class="smallpad"></i><i class="smallpad"></i><i class="smallpad"></i></div>
         </div>
-        <div class="under-device"><span>PAD <strong id="lastPad">--</strong></span><div class="line"></div><span>EVENTOS <strong id="hitCount">000</strong></span><span><strong id="fw">FW --</strong></span></div>
+        <div class="under-device"><span>PAD <strong id="lastPad">--</strong></span><div class="line"></div><span>HITS <strong id="hitCount">000</strong></span><span><strong id="fw">FW --</strong></span></div>
       </div>
     </section>
-    <aside class="panel aside"><h3>Controle do show</h3><p>Experimente ao vivo na tela e depois use o mesmo motor no hardware.</p>
-      <div class="form-field"><div class="field-head"><label>PALETA DE CORES</label><span>APC64 indexada</span></div><div class="group" id="colorways"><button class="choice active" data-colorway="neon"><i class="swatch" style="background:#cc59ff"></i>Neon</button><button class="choice" data-colorway="sunset"><i class="swatch" style="background:#ff9d32"></i>Sunset</button><button class="choice" data-colorway="ice"><i class="swatch" style="background:#6be1ff"></i>Ice</button></div></div>
-      <div class="form-field"><div class="field-head"><label for="effect">DESENHO DA ANIMAÇÃO</label><span>Reativo aos pads</span></div><select id="effect"><option value="ripple">◉ Onda circular</option><option value="cross">✳ Onda em cruz</option><option value="spiral">◌ Espiral</option></select></div>
-      <div class="form-field"><div class="field-head"><label for="bpm">RITMO VISUAL</label><span>40–240 BPM</span></div><div class="tempo"><input type="range" id="bpm" min="40" max="240" step="1" value="120"/><span class="tempo-val"><span id="bpmRead">120</span><span style="font-size:10px;letter-spacing:.02em;font-weight:600;color:#a5aac5;margin-left:3px">BPM</span></span></div></div>
-      <div class="action-row"><button class="action" id="fire">✦ Disparar onda</button><button class="action secondary" id="pause">Apagar LEDs</button></div>
-      <div class="info"><strong>Roteamento seguro</strong><p id="route">Visualização sem acesso ao MIDI ou áudio.</p><p id="modeNotice">Os cliques na tela não disparam samples.</p></div>
-      <p class="footnote">O LED usa índices de cor da APC64 e canais MIDI para brilho/pulso. A cor HEX mostrada é uma aproximação, não RGB direto. BPM não sincroniza automaticamente com o transporte do Live.</p>
+    <aside class="panel aside"><h3>Show controls</h3><p>Try the effects on screen. The same engine drives the controller.</p>
+      <div class="form-field"><div class="field-head"><label>COLOR PALETTE</label><span>APC64 palette indices</span></div><div class="group" id="colorways"><button class="choice active" data-colorway="neon"><i class="swatch" style="background:#cc59ff"></i>Neon</button><button class="choice" data-colorway="sunset"><i class="swatch" style="background:#ff9d32"></i>Sunset</button><button class="choice" data-colorway="ice"><i class="swatch" style="background:#6be1ff"></i>Ice</button></div></div>
+      <div class="form-field"><div class="field-head"><label for="effect">ANIMATION PATTERN</label><span>Pad-triggered</span></div><select id="effect"><option value="ripple">◉ Radial ripple</option><option value="cross">✳ Cross ripple</option><option value="spiral">◌ Spiral</option></select></div>
+      <div class="form-field"><div class="field-head"><label for="bpm">VISUAL TEMPO</label><span>40–240 BPM</span></div><div class="tempo"><input type="range" id="bpm" min="40" max="240" step="1" value="120"/><span class="tempo-val"><span id="bpmRead">120</span><span style="font-size:10px;letter-spacing:.02em;font-weight:600;color:#a5aac5;margin-left:3px">BPM</span></span></div></div>
+      <div class="action-row"><button class="action" id="fire">✦ Trigger wave</button><button class="action secondary" id="pause">Turn LEDs off</button></div>
+      <div class="info"><strong>MIDI routing</strong><p id="route">The preview runs without MIDI or audio access.</p><p id="modeNotice">On-screen taps trigger visual effects only.</p></div>
+      <p class="footnote">APC64 LEDs use palette indices for color and MIDI channels for brightness and pulse. On-screen colors approximate the hardware palette. Set the visual tempo manually.</p>
     </aside>
   </main>
-  <section class="bottom" aria-label="Detalhes técnicos">
-    <div class="smallcard"><div class="a">01 / REACT</div><strong>Ondas por toque</strong><p>64 pads, múltiplas ondas sobrepostas, intensidade sensível à velocidade de cada toque.</p></div>
-    <div class="smallcard"><div class="a">02 / PULSE</div><strong>Respiração nativa</strong><p>Pads de fundo usam o canal LED de pulso da própria APC64.</p></div>
-    <div class="smallcard"><div class="a">03 / ROUTE</div><strong>Samples isolados</strong><p>Eventos de notas seguem para o Live pela porta MIDI virtual. Mensagens LED não são encaminhadas.</p></div>
+  <section class="bottom" aria-label="Technical details">
+    <div class="smallcard"><div class="a">01 / REACT</div><strong>Pad-triggered waves</strong><p>Waves can overlap across all 64 pads. The incoming note velocity sets each wave’s intensity.</p></div>
+    <div class="smallcard"><div class="a">02 / PULSE</div><strong>Native pulse</strong><p>Background pads use the APC64’s native LED pulse channel.</p></div>
+    <div class="smallcard"><div class="a">03 / ROUTE</div><strong>Sample routing</strong><p>The virtual MIDI port carries notes to Live. LED messages stay on the controller output.</p></div>
   </section>
 </div>
 <script>
 'use strict';
 const grid=document.getElementById('grid'); const padNodes = new Map();
 for(let y=0;y<8;y++){ for(let x=0;x<8;x++){
-  const pad=(7-y)*8+x; const b=document.createElement('button'); b.className='pad';b.type='button';b.dataset.pad=pad;b.title=`Pad ${pad} · coluna ${x+1}, linha ${y+1}`;b.setAttribute('aria-label',b.title);
+  const pad=(7-y)*8+x; const b=document.createElement('button'); b.className='pad';b.type='button';b.dataset.pad=pad;b.title=`Pad ${pad} · column ${x+1}, row ${y+1}`;b.setAttribute('aria-label',b.title);
   const n=document.createElement('span');n.className='num';n.textContent=String(pad).padStart(2,'0');b.append(n);
   b.addEventListener('pointerdown',()=>trigger(pad));grid.append(b);padNodes.set(pad,b);
 }}
 let currentPaused=false, lastHits=0, busy=false;
 async function post(url,value){
   try {const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)}); const data=await r.json();if(!r.ok)throw new Error(data.error);return data;}
-  catch(e){document.getElementById('modeNotice').textContent='Erro: '+e.message;return null;}
+  catch(e){document.getElementById('modeNotice').textContent='Error: '+e.message;return null;}
 }
 function trigger(pad){document.getElementById('lastPad').textContent=String(pad).padStart(2,'0');post('/api/pad',{pad,velocity:112});}
 document.getElementById('fire').onclick=()=>trigger((7-Math.floor(Math.random()*8))*8+Math.floor(Math.random()*8));
@@ -92,13 +92,13 @@ let bpmTimer; document.getElementById('bpm').addEventListener('input',e=>{docume
 async function render(){
   if(busy)return;busy=true;
   try {const res=await fetch('/api/state',{cache:'no-store'}); if(!res.ok)throw Error('offline');const data=await res.json();
-    document.getElementById('statusText').textContent=data.mode==='hardware'?(data.connected?'APC64 conectada':'APC64 desconectada'):'Simulação ativa';
+    document.getElementById('statusText').textContent=data.mode==='hardware'?(data.connected?'APC64 connected':'APC64 disconnected'):'Simulator running';
     document.getElementById('statusDot').classList.toggle('off',data.mode!=='hardware'||!data.connected);
     document.getElementById('hitCount').textContent=String(data.hits).padStart(3,'0');
     document.getElementById('fw').textContent='FW '+(data.firmware||'SIM');
-    document.getElementById('route').textContent=data.mode==='hardware'?`MIDI de notas → ${data.routing}. LEDs → APC64 DAW. Porta física compartilhada com o Live: não.`:'Simulação pura: nenhum dispositivo ou sample recebe notas MIDI.';
-    document.getElementById('modeNotice').textContent=data.error||(!data.session_view?'Modo fora da Session: LEDs próprios do aparelho preservados.':'Toques na interface criam somente efeitos visuais.');
-    currentPaused=data.paused;document.getElementById('pause').textContent=currentPaused?'Retomar LEDs':'Apagar LEDs';
+    document.getElementById('route').textContent=data.mode==='hardware'?`MIDI notes → ${data.routing}. LEDs → APC64 DAW. The light show has exclusive use of the physical port.`:'Simulation only. MIDI output is off.';
+    document.getElementById('modeNotice').textContent=data.error||(!data.session_view?'Outside Session View, the APC64 controls its own LEDs.':'On-screen taps trigger visual effects only.');
+    currentPaused=data.paused;document.getElementById('pause').textContent=currentPaused?'Resume LEDs':'Turn LEDs off';
     document.getElementById('effect').value=data.effect;
     if(!document.getElementById('bpm').matches(':active')){document.getElementById('bpm').value=data.bpm;document.getElementById('bpmRead').textContent=data.bpm;}
     document.querySelectorAll('[data-colorway]').forEach(b=>b.classList.toggle('active',b.dataset.colorway===data.colorway));
@@ -107,7 +107,7 @@ async function render(){
       el.classList.toggle('bright',led.color_index!==0&&led.behavior!==10&&led.level>.18);
       el.classList.toggle('pulsing',led.color_index!==0&&led.behavior===10);
     });
-  }catch(e){document.getElementById('statusText').textContent='Servidor offline';document.getElementById('statusDot').classList.add('off');}
+  }catch(e){document.getElementById('statusText').textContent='Server offline';document.getElementById('statusDot').classList.add('off');}
   finally{busy=false;}
 }
 render();setInterval(render,55);

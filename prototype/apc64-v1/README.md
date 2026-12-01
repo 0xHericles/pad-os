@@ -1,132 +1,113 @@
 # APC64 Lightshow · Lumen Lab v1
 
-Protótipo local e executável para **Akai APC64** com ondas reativas aos pads, cores indexadas, pulsos nativos e encaminhamento isolado de notas MIDI ao Ableton Live Lite.
+This Python prototype turns pad presses into ripples of indexed color on the Akai APC64. It can also forward musical notes over a dedicated MIDI connection so Ableton Live Lite plays samples while the prototype controls the lights.
 
-> **Situação:** motor e interface testados sem hardware; saída MIDI real **não foi testada nesta APC64**. Os bytes do protocolo são específicos da APC64 e foram conferidos contra o script APC64 do Live 12 e uma investigação com APC64 real rodando firmware 1.2.1.6. Não há suporte presumido a APC mini, APC40 ou Launchpad.
+**Validation status.** The engine, browser simulator and MIDI bridge have software tests. Physical MIDI output and sample playback still need a test with an APC64 and Live Lite. The protocol implementation draws on APC64-specific Live scripts and an independent investigation using firmware 1.2.1.6. Other controllers need their own drivers.
 
-## Teste imediato: sem equipamento e sem instalar pacotes
+## Try the simulator
 
-Requer Python **3.10 ou superior**.
+From the repository root, run the following commands with Python 3.10 or later.
 
-```bash
+```sh
 cd prototype/apc64-v1
 python3 apc64_show.py
 ```
 
-Abra **http://127.0.0.1:8787** e toque nos pads virtuais. Mude os efeitos Ripple/Cross/Spiral, BPM e paleta. Use `Ctrl+C` para encerrar. **Neste modo, não há qualquer acesso ao MIDI, Ableton, samples ou hardware**.
+Open [the local simulator](http://127.0.0.1:8787) and tap a pad. Try the Ripple, Cross and Spiral effects, change the BPM and switch palettes. Press Ctrl+C to stop. The simulator uses the Python standard library and runs without a MIDI device or Live. On desktop systems, [start-simulator.sh](start-simulator.sh) and [start-simulator.bat](start-simulator.bat) start the same preview.
 
-## Arquitetura e limite importante
+## MIDI routing
 
-```text
-APC64 (DAW USB MIDI)
-      │                 ┌─ notas dos pads 0..63 (ch 7) ───────────────────┐
-      ├─ MIDI input ────┤                                                │
-      │                 └─ eventos visuais → ondas → LEDs (MIDI output)   │
-      │                                                                  ▼
-      │                    porta virtual de notas MIDI → Ableton Live Lite
-      │                                              │
-      │                                   Drum Rack / Simpler / samples
-      └───────────── notas/áudio não retornam pela porta de LED
-```
+| Connection | What it carries |
+| --- | --- |
+| APC64 DAW input → prototype | Pad Note On/Off on MIDI channel 7, notes 0–63. The hardware adapter also listens for identity and pad-mode messages. |
+| Prototype → APC64 DAW output | Grid LED updates, identity requests and mode commands. LED messages encode the pad in the note field, the palette index in velocity and the lighting behavior in the channel. |
+| Prototype → Live virtual input | Only Note On/Off events from physical pads. Grid updates, SysEx, faders, transport, CC and clock stay out of the sample path. |
+| Live → audio output | Drum Rack or Simpler plays the mapped sample through Live's configured audio output. |
 
-**A sessão MIDI física tem um único dono:** este aplicativo. Em modo light show, configure **Control Surface = None** para a APC64 no Live, pois o script nativo do Live também redesenha os LEDs. Não rode dois controladores de LED simultaneamente. O som do Ableton continua independente, mas **as funções nativas Session View, clip launching e faders não são preservadas automaticamente** nesta versão. Você precisa configurar as notas dos samples no Live, ou mapear clipes manualmente. Ao encerrar, o modo nativo da APC64 pode ser restaurado.
+In hardware mode the prototype needs sole control of the physical grid LEDs. Disable the stock APC64 control surface in Live while running it. The prototype handles pad notes and lights. Native Session View feedback, clip launching and fader mappings require the stock control surface or an independently validated integration. Set up the sample notes or map clips manually in the test set.
 
-### O que vai para cada lado
+## Test an APC64 with Ableton Live Lite
 
-| Fluxo | Conteúdo |
-|---|---|
-| APC64 → app | Somente pad Note On/Off, canal MIDI 7, notas 0–63, no porto DAW |
-| App → APC64 | Somente LEDs da matriz via Note On com canal de comportamento e velocity de índice de cor; SysEx de identidade/DAW/pad mode |
-| App → Live | **Somente** Note On/Off correspondente aos pads. Nunca envia mensagens de LED, SysEx, CC, transport, faders ou clock ao Live |
-| Ableton → áudio | O Live reproduz os samples normalmente pela saída de áudio configurada por você |
+Use a disposable Live set. The following steps describe a hardware acceptance test that still needs to be run.
 
-## Teste real com o Ableton Live Lite
+1. **Configure the physical ports.** Connect the APC64 over USB and confirm that Live recognizes it. In Live’s Link, Tempo & MIDI settings, change the APC64 control surface to **None**. Disable Track, Sync and Remote on the physical APC64 inputs and outputs. Leave MPE off. This gives the lights one owner and each sample one input path.
+2. **List ports.** In this prototype directory on the computer connected to the APC64, install the hardware dependencies and list the endpoints.
 
-**1. Conecte a APC64 via USB** e confirme que o Ableton reconhece o modelo. Em `Settings/Preferences → Link, Tempo & MIDI`, na linha `Control Surface: APC64`, troque a superfície para **None** antes de usar o show. Desative Track/Remote/Sync das **entradas e saídas físicas APC64** para evitar disparos duplicados e disputas de LEDs. Não ative MPE.
+   ```sh
+   python3 -m pip install -r requirements-hardware.txt
+   python3 apc64_show.py --list-ports
+   ```
 
-**2. Instale o suporte MIDI** no computador onde a APC64 está conectada:
+   Find the first USB MIDI endpoint, the DAW port, in **both** lists. Select its exact names. Ports labeled Notes, MIDI, Custom or Port 2/3/4 serve other functions. Names vary by operating system. The prototype checks for an APC64 name and requires a matching identity reply before enabling DAW mode.
+3. **Set up a dedicated note destination.** On macOS or Linux, `--midi-to virtual` asks the backend to create **APC64 Lightshow to Live**. On Windows, first create a virtual output with loopMIDI. Use a name such as **Lightshow to Live**. The prototype rejects manually selected destinations containing `APC64` to prevent routing notes back to the controller.
+4. **Start hardware mode.** Replace both physical port names in these examples with the names from step 2. The `--ack-live-surface-off` flag confirms that you have disabled the native surface. The prototype queries identity before entering DAW mode, but it sends the drum flag and Session View commands before that query. See the [technical notes](TECHNICAL_NOTES.md).
 
-```bash
-python3 -m pip install -r requirements-hardware.txt
-python3 apc64_show.py --list-ports
-```
+   **macOS or Linux**
 
-Localize a **primeira porta DAW** em entradas e saídas. **Não** use `APC64 Notes`, `APC64 MIDI`, `APC64 Custom` ou `APC64 (Port 2/3/4)`. Os nomes exatos são diferentes entre Windows, macOS e Linux. O programa recusa nomes não pertencentes à APC64 e exige resposta de identidade do dispositivo.
+   ```sh
+   python3 apc64_show.py --hardware \
+     --in-port 'APC64 DAW' --out-port 'APC64 DAW' \
+     --midi-to virtual --ack-live-surface-off
+   ```
 
-**3. Crie o caminho das notas para o Live.**
+   **Windows PowerShell**
 
-- **macOS / Linux:** use `--midi-to virtual`, que cria uma porta chamada **APC64 Lightshow to Live**.
-- **Windows:** instale o utilitário `loopMIDI` e crie uma porta de nome `APC64 Lightshow to Live`; use `--midi-to "APC64 Lightshow to Live"`. O python-rtmidi não cria portas virtuais pelo mesmo mecanismo no Windows.
+   ```powershell
+   python apc64_show.py --hardware `
+     --in-port "APC64" --out-port "APC64" `
+     --midi-to "Lightshow to Live" --ack-live-surface-off
+   ```
 
-Em Live → Link/Tempo/MIDI, habilite **Track: On** na **entrada virtual** `APC64 Lightshow to Live`; deixe Remote e MPE desligados para disparar Drum Rack/Simpler por notas. Se a porta não aparecer, reinicie o Live após iniciar o aplicativo. Configure uma faixa MIDI com `MIDI From: APC64 Lightshow to Live`, `Monitor: In` ou `Auto` + armação. Carregue seus samples no **Drum Rack / Simpler**, mapeados a partir da **nota MIDI 36** até 99 (64 pads possíveis). O mapeamento completo está em `mapa_pads.csv`. O aplicativo não altera seu set `.als` nem instala instrumentos.
+5. **Route the virtual input in Live.** Turn on **Track** for the virtual input and leave Remote and MPE off. Restart Live with the prototype running if the new port is missing. Set a MIDI track’s input to the dedicated virtual port. Choose **Monitor In**, or choose **Auto** and arm the track. Load Drum Rack or Simpler. Map one sample to MIDI note 36 on channel 1. With the default settings, the 64 pads map to notes 36–99. [Full pad map](pad-map.csv)
+6. **Check one physical pad.** Press, hold and release the bottom-left pad. Look for one wave on the APC64, one event in the preview, one sample attack in Live and a corresponding Note Off. Confirm that holding the pad causes no retrigger. Then try four widely spaced pads and hold two at once. Press Ctrl+C and verify that held notes release and the grid clears. Re-enable the APC64 control surface with the correct physical input and output, and check native clip and LED feedback.
 
-**4. Inicie com as portas DAW EXATAS que apareceram no passo 2.** Exemplo com nomes ilustrativos, **não copie sem conferir**:
+### Existing sample mappings
 
-**macOS / Linux**
+The default mapping sends pad 0 as note 36 and pad 63 as note 99, both on MIDI channel 1. Use `--raw-notes` to preserve physical notes 0–63 on channel 7. To change the mapping for a Drum Rack, specify a base note and channel, for example `--base-note 24 --note-channel 2`. Release held notes before changing the routing.
 
-```bash
-python3 apc64_show.py --hardware \
-  --in-port 'APC64 DAW' --out-port 'APC64 DAW' \
-  --midi-to virtual --ack-live-surface-off
-```
+### Firmware and recovery
 
-**Windows / PowerShell** (ajuste nomes da lista):
+The independent hardware investigation used APC64 firmware **1.2.1.6**. The prototype rejects other firmware by default. Its `--allow-unknown-firmware` option enables experimental testing after an independent compatibility check. Consult Akai for firmware information.
 
-```powershell
-python apc64_show.py --hardware `
-  --in-port "APC64" --out-port "APC64" `
-  --midi-to "APC64 Lightshow to Live" --ack-live-surface-off
-```
+On normal shutdown, the prototype attempts to release notes, clear the grid and exit DAW mode. If the controller remains in DAW mode after an abrupt exit, close the show and Live, reconnect the USB cable and then restore the native surface in Live. The prototype only uses transient hardware commands. Its SysEx allowlist excludes project writes (`0x14`) and global settings writes (`0x18`). It does not edit Live sets, install instruments, change the firmware or configure the audio interface.
 
-`--ack-live-surface-off` significa que você verificou que **o script APC64 nativo não está ativo** no Live. O programa pergunta a identidade MIDI antes de entrar no modo DAW e recusa firmware desconhecido por padrão.
+### Current limits
 
-**5. Teste físico:** acione um único pad. Deve surgir uma onda visual no hardware, aparecer o evento na tela (http://127.0.0.1:8787), e a faixa do Live deve receber uma nota/sample. Teste 4 pads distantes e segure dois ao mesmo tempo. `Ctrl+C` apaga a grade e envia o comando de saída do modo DAW. Para voltar à APC64 nativa, selecione `Control Surface: APC64` novamente no Live (input/output APC64 corretos).
+- BPM is manual. The controller determines the cadence of the native background pulse, which uses behavior channel 10 (zero-based).
+- The browser approximates the LED colors. Physical grid output uses palette indices 0–127, and individual hues depend on the device palette and firmware.
+- The prototype routes pads in Session View in DAW mode. A reported switch away from Session suspends grid rendering and releases held notes. Note, Custom and Step use different routing or grid ownership.
+- Virtual MIDI output on macOS or Linux depends on the local CoreMIDI or ALSA backend. Windows needs an existing virtual endpoint.
+- Combining native Live feedback and reactive lights needs a separate integration that coordinates physical LED ownership. That workflow remains experimental.
 
-### Usando samples já mapeados em outras notas
+## Automated tests
 
-Padrão: pad físico **0 → MIDI note 36**, ..., pad **63 → MIDI note 99** no **canal 1**. Se seus samples ou clipes estão mapeados para as notas originais **0..63, canal 7**, use `--raw-notes`. Para mudar o início/canal em um Drum Rack, use `--base-note 24 --note-channel 2` (exemplo). Não mude esses parâmetros enquanto houver notas pressionadas.
+From this directory, run
 
-### Firmware e recuperação
-
-O formato de LED e o handshake foram observados em APC64 **firmware 1.2.1.6** por pesquisa independente. Outros firmwares exigem confirmação explícita via `--allow-unknown-firmware`, **sem garantia de operação**. Verifique atualizações no painel da Akai. Se o dispositivo ficar preso em modo DAW após interrupção abrupta, encerre o Live e o show, desconecte/reconecte o USB e só depois reative a superfície no Live.
-
-O código deliberadamente **não contém** comandos SysEx 0x14 (escrita de projetos) ou 0x18 (escrita de configurações globais). Não altera a memória interna, samples, plugins, CV, firmware, mapeamento do Live ou configurações da interface de áudio.
-
-### Limitações atuais
-
-- O motor **não sincroniza automaticamente** o BPM com o transporte do Live; o valor é manual. O pulso de fundo usa canal nativo LED 10, cuja cadência é determinada pelo controlador.
-- O Live Lite e o script original da APC64 **não podem controlar os mesmos LEDs simultaneamente** nesta arquitetura. Para manter Session View/clipes/faders nativos **e** sobrepor ondas é necessária uma extensão validada do script nativo (versão e API específicas do Live), não um segundo programa que disputa a porta.
-- Prévia HTML mostra valores HEX **aproximados**. Na APC64 o protocolo de cores da grade usa índices **0–127**, não RGB arbitrário por pad. O tom exato de alguns índices é dependente de paleta/firmware.
-- Só há suporte de entrada por pads em **Session View / DAW mode**; Note/Custom/Step geram MIDI em outras portas/gerências. Mudando de modo, o programa interrompe iluminação da grade e notas pendentes.
-- Porta MIDI virtual criada por Python no macOS/Linux depende do suporte CoreMIDI/ALSA local. Windows exige uma porta virtual já existente.
-
-## Testes automatizados
-
-```bash
+```sh
 python3 -m unittest discover -s tests -v
 ```
 
-Testes com Python sem equipamento verificam orientação 8×8, canais, frames, identidade, exclusão de SysEx perigoso, ondas e ponte de notas. **Não substituem teste com firmware, portas e Ableton reais.**
+The suite checks the software model of grid orientation, channels, LED frames, identity, allowed SysEx commands, waves and note routing. The MIDI tests use simulated ports.
 
-## Arquivos
+## Source files
 
-- `apc64_show.py`: CLI e entrada principal
-- `lightshow/engine.py`: motor reativo, paletas, pulsos e efeitos
-- `lightshow/protocol.py`: protocolo APC64 e lista de comandos SysEx permitidos
-- `lightshow/midi_io.py`: comunicação com APC64 e porta virtual de samples
-- `lightshow/bridge.py`: filtro MIDI estrito de Note On/Off
-- `lightshow/server.py`: API local e servidor para o painel
-- `web/index.html`: simulador visual interativo
-- `mapa_pads.csv`: notas 8×8 (index 0, canto inferior esquerdo)
-- `tests/`: testes automatizados
-- `NOTAS_TECNICAS.md`: referências e compatibilidade/decisões
+| File | Purpose |
+| --- | --- |
+| `apc64_show.py` | Prototype CLI entry point |
+| `lightshow/engine.py` | Reactive effects, palettes and pulses |
+| `lightshow/protocol.py` | APC64 wire format and SysEx allowlist |
+| `lightshow/midi_io.py` | Physical device and virtual MIDI output |
+| `lightshow/bridge.py` | Note On/Off filter and held-note tracking |
+| `lightshow/server.py` | Loopback preview server and API |
+| `web/index.html` | Interactive visual preview |
+| [pad-map.csv](pad-map.csv) | Default mappings for the 8×8 grid |
+| `tests/` | Automated tests |
+| [Technical notes](TECHNICAL_NOTES.md) | Protocol evidence, compatibility and design decisions |
 
-## Fontes
+## Sources
 
-1. [Akai APC64 User Guide, v1.0, seções 2.0, 5.6 e 5.7](https://cdn.inmusicbrands.com/akai/APC64/APC64%20-%20User%20Guide%20-%20v1.0.pdf)
-2. [Akai Pro APC64 FAQ](https://support.akaipro.com/en/support/solutions/articles/69000844959-akai-pro-apc-64-frequently-asked-questions)
-3. [Ableton: Installing third-party remote scripts](https://help.ableton.com/hc/en-us/articles/209072009-Installing-third-party-remote-scripts)
-4. [Ableton Live 12.4 APC64 scripts, arquivos `midi.py`, `elements.py`, `colors.py`, `__init__.py` (espelho não oficial)](https://github.com/gluon/AbletonLive12_MIDIRemoteScripts/tree/main/APC64)
-5. [Protocolo APC64 observado em firmware 1.2.1.6, por esazhin](https://github.com/esazhin/apc64-control/blob/main/PROTOCOL-SPEC.md)
+- Official hardware setup and configuration. [Akai APC64 User Guide v1.0, §§ 2.0, 5.6 and 5.7](https://cdn.inmusicbrands.com/akai/APC64/APC64%20-%20User%20Guide%20-%20v1.0.pdf) · [Akai Pro APC64 FAQ](https://support.akaipro.com/en/support/solutions/articles/69000844959-akai-pro-apc-64-frequently-asked-questions)
+- Ableton’s guidance on installing scripts. [Third-party Remote Scripts](https://help.ableton.com/hc/en-us/articles/209072009-Installing-third-party-remote-scripts)
+- APC64 mappings in an unofficial mirror and an independent protocol investigation. [Live 12 APC64 scripts](https://github.com/gluon/AbletonLive12_MIDIRemoteScripts/tree/main/APC64) · [APC64 protocol observations on firmware 1.2.1.6](https://github.com/esazhin/apc64-control/blob/main/PROTOCOL-SPEC.md)
 
-*Projeto independente, não afiliado à Akai ou Ableton. Revisado em 01/12/2026.*
+Independent project, unaffiliated with Akai or Ableton. Prototype documentation reviewed December 1, 2026.

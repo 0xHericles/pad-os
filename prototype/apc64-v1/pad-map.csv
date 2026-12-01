@@ -1,4 +1,4 @@
-linha_topo_1_a_8,coluna_esq_1_a_8,pad_apc64_0_a_63,nota_saida_drumrack,canal_saida_padrao
+row_from_top_1_to_8,column_from_left_1_to_8,apc64_pad_0_to_63,drum_rack_output_note,default_output_channel
 1,1,56,92,1
 1,2,57,93,1
 1,3,58,94,1
