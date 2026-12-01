@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b0b14" />
+  <title>APC64 Lightshow | Lumen Lab</title>
+  <style>
+    :root { color-scheme:dark; --bg:#070910;--card:#101522;--edge:#252a3b;--fg:#e9eafa;--muted:#989bb1;--pink:#ec67fe;--cyan:#66dcff;--violet:#9b78ff; }
+    * {box-sizing:border-box} html{min-height:100%;background:var(--bg)} body {margin:0;font:14px/1.52 system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif; color:var(--fg); background:radial-gradient(ellipse 70% 45% at 40% -15%,#32235291,transparent),radial-gradient(ellipse 45% 36% at 100% 35%,#152a4255,transparent),var(--bg);min-height:100vh}
+    button,select,input{font:inherit} button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #86e5ff;outline-offset:3px}
+    .wrap{max-width:1260px;margin:auto;padding:30px 28px 40px} header{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #28273a;padding-bottom:22px;margin-bottom:27px}
+    .logo{display:flex;align-items:center;gap:14px}.mark{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#ff8be5,#7c72ff 50%,#65e4ff);display:grid;place-items:center;color:#0d0b1b;font-weight:1000;font-size:24px;box-shadow:0 0 35px #9d5bff33}
+    .eyebrow{font-size:10px;letter-spacing:.24em;color:#ada2de;font-weight:800}.brand{margin:2px 0;font-size:25px;font-weight:850;letter-spacing:-.045em;line-height:1}.brand span{color:#a18aff} .subbrand{font-size:12px;color:var(--muted);margin-top:7px}
+    .status{display:flex;align-items:center;gap:8px;color:#bec0d6;background:#141824;border:1px solid #313749;border-radius:999px;padding:8px 14px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}.dot{width:7px;height:7px;background:#7bffb3;border-radius:50%;box-shadow:0 0 10px #7bffb3}.dot.off{background:#ffd07b;box-shadow:none}
+    .main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(330px,.72fr);gap:23px;align-items:stretch}
+    .panel{border:1px solid #282c3d;background:linear-gradient(145deg,#151826e8,#0b101ce8);border-radius:22px;box-shadow:0 25px 80px #0008;overflow:hidden}
+    .panel-heading{padding:22px 24px 5px;display:flex;justify-content:space-between;gap:18px;align-items:start}.panel-heading h2{font-size:15px;letter-spacing:.035em;margin:0;font-weight:750}.panel-heading p{color:var(--muted);font-size:12px;margin:6px 0 0}.pills{display:flex;gap:7px}.micro{font-size:10px;letter-spacing:.1em;color:#b3b7cc;background:#151a2a;border:1px solid #343747;padding:5px 9px;border-radius:999px}
+    .apc-shell{padding:23px 36px 32px}.device{position:relative;border:1px solid #363e53;background:linear-gradient(155deg,#1a2030,#080c16 75%);border-radius:16px;padding:24px 19px 18px;box-shadow:inset 0 2px 0 #ffffff0e,0 20px 55px #0009}
+    .device-top{display:flex;justify-content:space-between;align-items:center;margin:0 12% 12px;font-size:10px;letter-spacing:.15em;color:#81889f;font-weight:800}.device-top .name{font-size:17px;letter-spacing:-.05em;color:#d8dff6}
+    .pad-area{display:grid;grid-template-columns:13px minmax(0,1fr) 13px;gap:12px;align-items:stretch}.rails{display:flex;gap:5px;flex-direction:column;justify-content:space-around}.rail{height:8%;border:1px solid #2e3850;border-radius:5px;background:linear-gradient(180deg,#0c1424,#294c7d,#0d1e36);box-shadow:inset 0 0 8px #1883ff44}
+    .grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;aspect-ratio:1}.pad{border:1px solid #2f364b;border-radius:7px;position:relative;min-width:0;min-height:0;background:linear-gradient(160deg,#151927,#0e1320);box-shadow:inset 0 1px 1px #fff1,0 2px 4px #0009;overflow:hidden;transition:background-color .08s, box-shadow .10s, border-color .08s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    .pad::after{content:"";position:absolute;inset:0;background:var(--led,#171d2f);opacity:var(--led-opacity,.10);border-radius:6px;transition:opacity .075s;box-shadow:inset 0 2px 4px #fff3}.pad.bright{border-color:var(--led,#7a6ef8);box-shadow:0 0 13px color-mix(in srgb,var(--led,#65a5ff) 50%,transparent),inset 0 0 15px #0007}.pad.bright::after{box-shadow:inset 0 0 12px #fff4}
+    .pad.pulsing::after{animation:pulsePad .85s infinite alternate ease-in-out}@keyframes pulsePad{from{opacity:.09}to{opacity:.4}}
+    .pad:active{transform:scale(.96)}.pad .num{position:absolute;bottom:3px;right:4px;font-size:8px;color:#ffffff50;z-index:1;pointer-events:none}
+    .device-controls{display:flex;gap:7px;justify-content:space-between;margin:14px 3.5% 0}.smallpad{height:11px;flex:1;border:1px solid #273249;border-radius:3px;background:#151c2c}.smallpad:nth-child(3n){background:#233349}
+    .under-device{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;color:#8e96b4;font-size:11px}.under-device strong{color:#d5d7ed;font-variant-numeric:tabular-nums}.line{height:1px;flex:1;background:#303548}
+    .aside{padding:25px}.aside h3{margin:0;font-size:16px}.aside>p{font-size:12px;margin:4px 0 24px;color:#9da4bf}.form-field{margin-bottom:22px}.field-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:11px}.field-head label{font-weight:750;font-size:12px;color:#ced1e3;letter-spacing:.025em}.field-head span{font-size:12px;color:#aaafc5;font-variant-numeric:tabular-nums}
+    .group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.choice{border:1px solid #35394e;background:#141a29;color:#a5aac0;padding:11px 6px;border-radius:10px;font-size:12px;font-weight:720;display:flex;align-items:center;justify-content:center;gap:7px;transition:.12s}.choice:hover{border-color:#697391;color:white}.choice.active{color:#fff;border-color:#9271fa;background:#2e2452;box-shadow:inset 0 0 25px #7248ff22}.swatch{width:8px;height:8px;border-radius:50%;display:inline-block}
+    select{color:#d5d9ee;background:#151b2a;border:1px solid #35394e;border-radius:10px;padding:12px 13px;display:block;width:100%;outline:none}
+    .tempo{display:flex;gap:13px;align-items:center}.tempo input{flex:1;accent-color:#ad86ff;min-width:0}.tempo-val{font-variant-numeric:tabular-nums;font-size:23px;font-weight:850;letter-spacing:-.06em;width:64px;text-align:right}
+    .action-row{display:flex;gap:8px;margin:10px 0 18px}.action{border:1px solid #524d74;border-radius:10px;background:linear-gradient(135deg,#7a53d8,#403c87);font-weight:800;color:white;padding:12px 10px;flex:1}.action.secondary{border:1px solid #41455a;color:#aeb3cb;background:#161b2b;flex:.8}
+    .info{padding:14px;border:1px solid #35394b;border-radius:12px;background:#0c1120;font-size:11px;color:#a5acc5}.info strong{color:#d8ddf3}.info p{margin:5px 0 0}.footnote{font-size:11px;color:#8c93b1;line-height:1.5;margin:18px 0 0}
+    .bottom{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}.smallcard{border:1px solid #252b3b;background:#0f1321b8;border-radius:14px;padding:16px 18px;min-height:110px}.smallcard .a{font-size:10px;letter-spacing:.16em;color:#9e88ed;font-weight:850}.smallcard strong{font-size:14px;display:block;margin:8px 0 4px}.smallcard p{margin:0;color:#8e97b0;font-size:11px;line-height:1.5} code{font-size:11px;background:#232338;padding:2px 4px;border-radius:4px}
+    @media(max-width:960px){.main{grid-template-columns:1fr}.aside{padding:24px}.bottom{grid-template-columns:1fr 1fr}.apc-shell{padding:20px 28px 26px}}
+    @media(max-width:600px){.wrap{padding:16px 12px 25px} header{padding:7px 4px 16px;margin-bottom:16px}.brand{font-size:22px}.subbrand{font-size:10px}.status{font-size:9px;padding:6px 9px}.mark{height:38px;width:38px;font-size:21px}.panel-heading{padding:17px 16px 0}.panel-heading .pills{display:none}.panel-heading h2{font-size:13px}.apc-shell{padding:16px 9px 20px}.device{padding:18px 10px}.pad-area{grid-template-columns:8px 1fr 8px;gap:5px}.grid{gap:5px}.pad{border-radius:5px}.pad::after{border-radius:5px}.device-top{margin:0 11% 9px}.pad .num{font-size:7px;bottom:1px;right:2px}.bottom{grid-template-columns:1fr;gap:9px;margin-top:14px}.smallcard{min-height:0;padding:12px 14px}.under-device{font-size:10px}.aside{padding:20px}}
+    @media(prefers-reduced-motion:reduce){.pad,.pad::after,.choice{transition:none!important}.pad.pulsing::after{animation:none}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><div class="mark">✦</div><div><div class="eyebrow">PERFORMANCE LAB / 001</div><div class="brand">LUMEN <span>/ APC64</span></div><div class="subbrand">Light engine · ondas e pulsos reativos</div></div></div>
+    <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">Carregando...</span></div>
+  </header>
+  <main class="main">
+    <section class="panel">
+      <div class="panel-heading"><div><h2>MATRIZ REATIVA <span style="color:#8b91a8">/ 8 × 8</span></h2><p>Toque em qualquer pad para criar uma onda.</p></div><div class="pills"><span class="micro">64 RGB</span><span class="micro">MIDI</span></div></div>
+      <div class="apc-shell">
+        <div class="device">
+          <div class="device-top"><span>AKAI PROFESSIONAL</span><span class="name">APC64</span></div>
+          <div class="pad-area"><div class="rails" aria-hidden="true"><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i></div><div id="grid" class="grid" role="group" aria-label="Matriz de pads interativa 8 por 8"></div><div class="rails" aria-hidden="true"><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i><i class="rail"></i></div></div>
+          <div class="device-controls" aria-hidden="true"><i class="smallpad"></i><i class="smallpad"></i><i class="smallpad"></i><i class="smallpad"></i><i class="smallpad"></i><i class="smallpad"></i><i class="smallpad"></i><i class="smallpad"></i></div>
+        </div>
+        <div class="under-device"><span>PAD <strong id="lastPad">--</strong></span><div class="line"></div><span>EVENTOS <strong id="hitCount">000</strong></span><span><strong id="fw">FW --</strong></span></div>
+      </div>
+    </section>
+    <aside class="panel aside"><h3>Controle do show</h3><p>Experimente ao vivo na tela e depois use o mesmo motor no hardware.</p>
+      <div class="form-field"><div class="field-head"><label>PALETA DE CORES</label><span>APC64 indexada</span></div><div class="group" id="colorways"><button class="choice active" data-colorway="neon"><i class="swatch" style="background:#cc59ff"></i>Neon</button><button class="choice" data-colorway="sunset"><i class="swatch" style="background:#ff9d32"></i>Sunset</button><button class="choice" data-colorway="ice"><i class="swatch" style="background:#6be1ff"></i>Ice</button></div></div>
+      <div class="form-field"><div class="field-head"><label for="effect">DESENHO DA ANIMAÇÃO</label><span>Reativo aos pads</span></div><select id="effect"><option value="ripple">◉ Onda circular</option><option value="cross">✳ Onda em cruz</option><option value="spiral">◌ Espiral</option></select></div>
+      <div class="form-field"><div class="field-head"><label for="bpm">RITMO VISUAL</label><span>40–240 BPM</span></div><div class="tempo"><input type="range" id="bpm" min="40" max="240" step="1" value="120"/><span class="tempo-val"><span id="bpmRead">120</span><span style="font-size:10px;letter-spacing:.02em;font-weight:600;color:#a5aac5;margin-left:3px">BPM</span></span></div></div>
+      <div class="action-row"><button class="action" id="fire">✦ Disparar onda</button><button class="action secondary" id="pause">Apagar LEDs</button></div>
+      <div class="info"><strong>Roteamento seguro</strong><p id="route">Visualização sem acesso ao MIDI ou áudio.</p><p id="modeNotice">Os cliques na tela não disparam samples.</p></div>
+      <p class="footnote">O LED usa índices de cor da APC64 e canais MIDI para brilho/pulso. A cor HEX mostrada é uma aproximação, não RGB direto. BPM não sincroniza automaticamente com o transporte do Live.</p>
+    </aside>
+  </main>
+  <section class="bottom" aria-label="Detalhes técnicos">
+    <div class="smallcard"><div class="a">01 / REACT</div><strong>Ondas por toque</strong><p>64 pads, múltiplas ondas sobrepostas, intensidade sensível à velocidade de cada toque.</p></div>
+    <div class="smallcard"><div class="a">02 / PULSE</div><strong>Respiração nativa</strong><p>Pads de fundo usam o canal LED de pulso da própria APC64.</p></div>
+    <div class="smallcard"><div class="a">03 / ROUTE</div><strong>Samples isolados</strong><p>Eventos de notas seguem para o Live pela porta MIDI virtual. Mensagens LED não são encaminhadas.</p></div>
+  </section>
+</div>
+<script>
+'use strict';
+const grid=document.getElementById('grid'); const padNodes = new Map();
+for(let y=0;y<8;y++){ for(let x=0;x<8;x++){
+  const pad=(7-y)*8+x; const b=document.createElement('button'); b.className='pad';b.type='button';b.dataset.pad=pad;b.title=`Pad ${pad} · coluna ${x+1}, linha ${y+1}`;b.setAttribute('aria-label',b.title);
+  const n=document.createElement('span');n.className='num';n.textContent=String(pad).padStart(2,'0');b.append(n);
+  b.addEventListener('pointerdown',()=>trigger(pad));grid.append(b);padNodes.set(pad,b);
+}}
+let currentPaused=false, lastHits=0, busy=false;
+async function post(url,value){
+  try {const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)}); const data=await r.json();if(!r.ok)throw new Error(data.error);return data;}
+  catch(e){document.getElementById('modeNotice').textContent='Erro: '+e.message;return null;}
+}
+function trigger(pad){document.getElementById('lastPad').textContent=String(pad).padStart(2,'0');post('/api/pad',{pad,velocity:112});}
+document.getElementById('fire').onclick=()=>trigger((7-Math.floor(Math.random()*8))*8+Math.floor(Math.random()*8));
+document.getElementById('pause').onclick=async()=>{await post('/api/pause',{paused:!currentPaused});};
+document.getElementById('colorways').addEventListener('click',async e=>{const b=e.target.closest('button[data-colorway]');if(b)await post('/api/config',{colorway:b.dataset.colorway});});
+document.getElementById('effect').addEventListener('change',e=>post('/api/config',{effect:e.target.value}));
+let bpmTimer; document.getElementById('bpm').addEventListener('input',e=>{document.getElementById('bpmRead').textContent=e.target.value;clearTimeout(bpmTimer);bpmTimer=setTimeout(()=>post('/api/config',{bpm:Number(e.target.value)}),75);});
+async function render(){
+  if(busy)return;busy=true;
+  try {const res=await fetch('/api/state',{cache:'no-store'}); if(!res.ok)throw Error('offline');const data=await res.json();
+    document.getElementById('statusText').textContent=data.mode==='hardware'?(data.connected?'APC64 conectada':'APC64 desconectada'):'Simulação ativa';
+    document.getElementById('statusDot').classList.toggle('off',data.mode!=='hardware'||!data.connected);
+    document.getElementById('hitCount').textContent=String(data.hits).padStart(3,'0');
+    document.getElementById('fw').textContent='FW '+(data.firmware||'SIM');
+    document.getElementById('route').textContent=data.mode==='hardware'?`MIDI de notas → ${data.routing}. LEDs → APC64 DAW. Porta física compartilhada com o Live: não.`:'Simulação pura: nenhum dispositivo ou sample recebe notas MIDI.';
+    document.getElementById('modeNotice').textContent=data.error||(!data.session_view?'Modo fora da Session: LEDs próprios do aparelho preservados.':'Toques na interface criam somente efeitos visuais.');
+    currentPaused=data.paused;document.getElementById('pause').textContent=currentPaused?'Retomar LEDs':'Apagar LEDs';
+    document.getElementById('effect').value=data.effect;
+    if(!document.getElementById('bpm').matches(':active')){document.getElementById('bpm').value=data.bpm;document.getElementById('bpmRead').textContent=data.bpm;}
+    document.querySelectorAll('[data-colorway]').forEach(b=>b.classList.toggle('active',b.dataset.colorway===data.colorway));
+    data.frame.forEach((led,pad)=>{const el=padNodes.get(pad);if(!el)return; el.style.setProperty('--led',led.hex);
+      el.style.setProperty('--led-opacity',String(led.color_index?Math.min(.94,.10+led.level*.80):.04));
+      el.classList.toggle('bright',led.color_index!==0&&led.behavior!==10&&led.level>.18);
+      el.classList.toggle('pulsing',led.color_index!==0&&led.behavior===10);
+    });
+  }catch(e){document.getElementById('statusText').textContent='Servidor offline';document.getElementById('statusDot').classList.add('off');}
+  finally{busy=false;}
+}
+render();setInterval(render,55);
+</script>
+</body>
+</html>
