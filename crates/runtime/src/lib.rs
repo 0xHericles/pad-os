@@ -171,6 +171,10 @@ impl<P: GridProfile> DeviceSession<P> {
             settings,
         })
     }
+    pub fn settings(&self) -> Settings {
+        self.settings
+    }
+
     pub fn visual_snapshot(&self) -> DeviceVisualSnapshot<P> {
         DeviceVisualSnapshot {
             profile: PhantomData,

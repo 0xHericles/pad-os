@@ -278,8 +278,9 @@ fn execute(args: &[String]) -> io::Result<()> {
         "studio" => {
             let opts = Options::parse(args, &[], &["--port"], 1)?;
             let port = opts.number("--port", 8787, 1, u16::MAX.into())? as u16;
-            let session = Session::with_settings(opts.show()?.settings())?;
-            pad_studio::serve(session, port)?;
+            let show = opts.show()?;
+            let session = Session::with_settings(show.settings())?;
+            pad_studio::serve_named(session, &show.name, port)?;
         }
         "pack" => match args.split_first() {
             Some((action, rest)) if action == "validate" => {

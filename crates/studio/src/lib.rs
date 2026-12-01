@@ -1,6 +1,8 @@
 //! Local HTTP interface for a native simulator session. All timing and effects
 //! come from the runtime; the browser only sends taps and displays snapshots.
-use pad_runtime::{apc64, DiscardTransport, PadEvent, Position, Session};
+use pad_runtime::{
+    apc64, Color, DiscardTransport, PadEvent, Position, RecordingTransport, Session,
+};
 use serde_json::json;
 use std::io;
 use std::net::Ipv4Addr;
@@ -14,10 +16,15 @@ const TICK: Duration = Duration::from_millis(33);
 
 /// Run the simulator until the process stops. A port of zero selects a free port.
 pub fn serve(session: Session, port: u16) -> io::Result<()> {
+    serve_named(session, "untitled", port)
+}
+
+/// Serve a simulator session and expose the loaded show name to clients.
+pub fn serve_named(session: Session, show_name: &str, port: u16) -> io::Result<()> {
     let server = Server::http((Ipv4Addr::LOCALHOST, port)).map_err(io::Error::other)?;
     let addr = server.server_addr().to_ip().expect("bound to IPv4");
     println!("Studio listening at http://{addr}/ (simulator only)");
-    let mut studio = Studio::new(session, addr.port());
+    let mut studio = Studio::new(session, show_name, addr.port());
     let start = Instant::now();
     let mut next_tick = start;
     loop {
@@ -40,13 +47,15 @@ pub fn serve(session: Session, port: u16) -> io::Result<()> {
 
 struct Studio {
     session: Session,
+    show_name: String,
+    last_event: Option<serde_json::Value>,
     authorities: [String; 2],
     window_ms: u64,
     requests: u16,
 }
 
 impl Studio {
-    fn new(session: Session, port: u16) -> Self {
+    fn new(session: Session, show_name: &str, port: u16) -> Self {
         // Browsers omit the default port from Host and Origin.
         let suffix = if port == 80 {
             String::new()
@@ -55,6 +64,8 @@ impl Studio {
         };
         Self {
             session,
+            show_name: show_name.to_owned(),
+            last_event: None,
             authorities: [format!("127.0.0.1{suffix}"), format!("localhost{suffix}")],
             window_ms: 0,
             requests: 0,
@@ -95,16 +106,19 @@ impl Studio {
             (&Method::Get, "/studio.js") => Reply::asset("text/javascript", JS),
             (&Method::Get, "/api/v1/state") => {
                 let frame = self.session.frame(now_ms);
-                let pixels: Vec<_> = frame
-                    .pixels()
-                    .iter()
-                    .map(|c| format!("#{:02x}{:02x}{:02x}", c.r, c.g, c.b))
-                    .collect();
+                let settings = self.session.settings();
+                let pixels: Vec<_> = frame.pixels().iter().copied().map(color_hex).collect();
                 Reply::json(
                     200,
-                    json!({"version": 1, "mode": "simulator", "width": frame.width(),
-                    "height": frame.height(), "pixels": pixels, "hits": self.session.hit_count(),
-                    "held_notes": self.session.active_notes()}),
+                    json!({
+                        "version": 1, "mode": "simulator", "status": "running",
+                        "width": frame.width(), "height": frame.height(), "pixels": pixels,
+                        "hits": self.session.hit_count(), "held_notes": self.session.active_notes(),
+                        "show_name": self.show_name,
+                        "effect": {"id": "ripple", "color": color_hex(settings.color), "duration_ms": settings.duration_ms},
+                        "routing": {"base_note": settings.base_note, "channel": settings.channel},
+                        "last_event": self.last_event,
+                    }),
                 )
             }
             (&Method::Post, path) if path.starts_with("/api/v1/pads/") => {
@@ -112,10 +126,11 @@ impl Studio {
                 if header(request, "Origin").and_then(|o| o.strip_prefix("http://")) != host {
                     return Reply::error(403, "A matching local Origin is required");
                 }
-                let Some((position, velocity)) = parse_tap(path) else {
+                let Some((pad, position, velocity)) = parse_tap(path) else {
                     return Reply::error(400, "Expected /api/v1/pads/{0..63}/tap/{1..127}");
                 };
-                let mut io = DiscardTransport;
+                // Record only this simulated tap's emitted messages; retain just its attack.
+                let mut io = RecordingTransport::default();
                 let result = self
                     .session
                     .process_pad(PadEvent::Pressed { position, velocity }, now_ms, &mut io)
@@ -124,7 +139,17 @@ impl Studio {
                             .process_pad(PadEvent::Released { position }, now_ms, &mut io)
                     });
                 match result {
-                    Ok(_) => Reply::json(200, json!({"ok":true})),
+                    Ok(()) => {
+                        if let Some([status, note, velocity]) = io.notes.first().copied() {
+                            if status >> 4 == 9 && velocity > 0 {
+                                self.last_event = Some(json!({
+                                    "pad": pad, "note": note, "velocity": velocity,
+                                    "channel": (status & 15) + 1, "at_ms": now_ms,
+                                }));
+                            }
+                        }
+                        Reply::json(200, json!({"ok":true}))
+                    }
                     Err(_) => Reply::error(500, "The simulator could not process this tap"),
                 }
             }
@@ -142,13 +167,18 @@ fn header<'a>(request: &'a Request, name: &'static str) -> Option<&'a str> {
     Some(first.value.as_str())
 }
 
-fn parse_tap(path: &str) -> Option<(Position, u8)> {
+fn color_hex(color: Color) -> String {
+    format!("#{:02x}{:02x}{:02x}", color.r, color.g, color.b)
+}
+
+fn parse_tap(path: &str) -> Option<(u8, Position, u8)> {
     let (pad, velocity) = path.strip_prefix("/api/v1/pads/")?.split_once("/tap/")?;
-    let position = apc64::position(pad.parse::<u8>().ok()?)?;
+    let pad = pad.parse::<u8>().ok()?;
+    let position = apc64::position(pad)?;
     let velocity = velocity.parse::<u8>().ok()?;
     (1..=127)
         .contains(&velocity)
-        .then_some((position, velocity))
+        .then_some((pad, position, velocity))
 }
 
 struct Reply {
@@ -207,7 +237,7 @@ mod tests {
 
     #[test]
     fn tap_runs_the_native_engine_and_releases_the_note() {
-        let mut studio = Studio::new(Session::new(), 8787);
+        let mut studio = Studio::new(Session::new(), "test", 8787);
         let tap = request(Method::Post, "/api/v1/pads/0/tap/127")
             .with_header(origin("http://127.0.0.1:8787"));
         assert_eq!(studio.handle(&tap.into(), 10).code, 200);
@@ -220,8 +250,50 @@ mod tests {
     }
 
     #[test]
+    fn reports_the_loaded_show_and_last_routed_attack() {
+        let settings = pad_runtime::Settings {
+            base_note: 24,
+            channel: 6,
+            duration_ms: 450,
+            color: Color::new(1, 2, 240),
+        };
+        let mut studio = Studio::new(Session::with_settings(settings).unwrap(), "night", 8787);
+        let state = |studio: &mut Studio| -> serde_json::Value {
+            let reply = studio.handle(&request(Method::Get, "/api/v1/state").into(), 500);
+            serde_json::from_slice(&reply.body).unwrap()
+        };
+        let initial = state(&mut studio);
+        assert_eq!(initial["mode"], "simulator");
+        assert_eq!(initial["status"], "running");
+        assert_eq!(initial["show_name"], "night");
+        assert_eq!(initial["routing"], json!({"base_note":24,"channel":6}));
+        assert_eq!(
+            initial["effect"],
+            json!({"id":"ripple","color":"#0102f0","duration_ms":450})
+        );
+        assert!(initial["last_event"].is_null());
+
+        let origin = origin("http://127.0.0.1:8787");
+        for (path, time, expected_code) in [
+            ("/api/v1/pads/2/tap/12", 501, 200),
+            ("/api/v1/pads/43/tap/91", 520, 200),
+            ("/api/v1/pads/88/tap/127", 521, 400),
+        ] {
+            let req = request(Method::Post, path).with_header(origin.clone());
+            assert_eq!(studio.handle(&req.into(), time).code, expected_code);
+        }
+        let result = state(&mut studio);
+        assert_eq!(result["hits"], 2);
+        assert_eq!(result["held_notes"], 0);
+        assert_eq!(
+            result["last_event"],
+            json!({"pad":43,"note":67,"velocity":91,"channel":6,"at_ms":520})
+        );
+    }
+
+    #[test]
     fn rejects_foreign_hosts_origins_bodies_and_invalid_taps() {
-        let mut studio = Studio::new(Session::new(), 8787);
+        let mut studio = Studio::new(Session::new(), "test", 8787);
         let foreign_host =
             TestRequest::new().with_header(Header::from_bytes("Host", "example.com").unwrap());
         let path = "/api/v1/pads/0/tap/127";
@@ -251,7 +323,7 @@ mod tests {
 
     #[test]
     fn bounded_request_window_resets() {
-        let mut studio = Studio::new(Session::new(), 8787);
+        let mut studio = Studio::new(Session::new(), "test", 8787);
         let req: Request = request(Method::Get, "/unknown").into();
         for _ in 0..240 {
             assert_eq!(studio.handle(&req, 0).code, 404);
