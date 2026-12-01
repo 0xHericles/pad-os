@@ -14,10 +14,10 @@ Linux x86_64, Debian GNU/Linux 13, kernel 6.18.64, AMD EPYC 9V74, rustc 1.100.1 
 
 | Measurement | p50 | p95 |
 | --- | ---: | ---: |
-| Raw pad press to entry into the in-process DAW Note On sink | 0.020 µs | 0.030 µs |
-| Raw pad release to entry into the in-process DAW Note Off sink | 0.020 µs | 0.030 µs |
-| One logical 8×8 RGB frame with eight active ripples | 9.003 µs | 13.751 µs |
-| One back-to-back burst of 384 input messages | 1.913 µs | 1.923 µs |
+| Raw pad press to entry into the in-process DAW Note On sink | 0.030 µs | 0.031 µs |
+| Raw pad release to entry into the in-process DAW Note Off sink | 0.030 µs | 0.030 µs |
+| One logical 8×8 RGB frame with eight active ripples | 8.994 µs | 9.194 µs |
+| One back-to-back burst of 384 input messages | 2.264 µs | 2.274 µs |
 
 - **Individual note dispatch.** Alternate press and release while rotating across all 64 pads. Start the timer before supplying a complete raw APC64 message and read it on entry into the mock DAW sink. Check that all notes reached the sink and that none remain held. At this scale the timer and compiler influence the result.
 - **Rendering.** The simulation clock advances 33 ms per frame. Every third frame, a press and release starts a 900 ms ripple, cycling through eight positions. Once warmed up, all eight waves overlap. The timed region includes logical frame allocation and RGB rendering. It ends before frame destruction and excludes input generation, hardware palette conversion, and LED writes.

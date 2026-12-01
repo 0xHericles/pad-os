@@ -1,7 +1,6 @@
 //! APC64 DAW/Session grid profile. Handshake and port ownership belong to
 //! the native adapter. This module never emits SysEx.
-use crate::{Color, Frame, PadEvent, Position, Transport};
-use std::io;
+use crate::{Color, DriverInput, GridProfile, PadEvent, Position};
 
 pub const WIDTH: u8 = 8;
 pub const HEIGHT: u8 = 8;
@@ -19,15 +18,12 @@ pub fn pad_id(position: Position) -> Option<u8> {
         .then(|| (HEIGHT - 1 - position.y) * WIDTH + position.x)
 }
 
-pub enum Input {
-    Pad(PadEvent),
-    SessionView(bool),
-}
+pub type Input = DriverInput;
 
 pub fn decode(bytes: &[u8]) -> Option<Input> {
     match bytes {
         [0xf0, 0x47, 0, 0x53, 0x19, 0, 1, mode @ 0..=127, 0xf7] => {
-            Some(Input::SessionView(*mode == 0))
+            Some(Input::GridActive(*mode == 0))
         }
         [status @ (0x86 | 0x96), pad, velocity @ 0..=127] => {
             let position = position(*pad)?;
@@ -78,32 +74,22 @@ pub fn encode_led(pad: u8, color: Color) -> Option<[u8; 3]> {
     Some([0x90 | channel, pad, *index])
 }
 
-/// Cache encoded output, since two distinct logical colors can produce the
-/// same physical palette index and brightness. Commit each successful send.
-pub(crate) struct Display {
-    last: [Option<[u8; 3]>; PAD_COUNT],
-}
-
-impl Display {
-    pub(crate) fn new() -> Self {
-        Self {
-            last: [None; PAD_COUNT],
-        }
+/// APC64 profile used by the default session and physical adapter.
+#[derive(Clone, Copy)]
+pub struct Apc64;
+impl GridProfile for Apc64 {
+    const WIDTH: u8 = WIDTH;
+    const HEIGHT: u8 = HEIGHT;
+    fn position(cell: u8) -> Option<Position> {
+        position(cell)
     }
-    pub(crate) fn invalidate(&mut self) {
-        self.last.fill(None);
+    fn cell(pos: Position) -> Option<u8> {
+        pad_id(pos)
     }
-    pub(crate) fn paint(&mut self, frame: &Frame, port: &mut impl Transport) -> io::Result<()> {
-        for pad in 0..PAD_COUNT as u8 {
-            let pos = position(pad).expect("valid grid index");
-            let message = encode_led(pad, frame.get(pos).expect("APC64 grid dimensions"))
-                .expect("valid grid index");
-            let last = &mut self.last[usize::from(pad)];
-            if *last != Some(message) {
-                port.send_led(message)?;
-                *last = Some(message);
-            }
-        }
-        Ok(())
+    fn decode(msg: &[u8]) -> Option<DriverInput> {
+        decode(msg)
+    }
+    fn encode_led(cell: u8, color: Color) -> Option<[u8; 3]> {
+        encode_led(cell, color)
     }
 }

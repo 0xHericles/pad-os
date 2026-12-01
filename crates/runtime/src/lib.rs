@@ -4,8 +4,12 @@
 
 pub mod apc64;
 mod engine;
+mod profile;
 pub use engine::{Color, Engine, Frame, PadEvent, Position};
+use profile::Display;
+pub use profile::{DriverInput, GridProfile};
 use std::io;
+use std::marker::PhantomData;
 
 pub trait Transport {
     fn send_note(&mut self, note: [u8; 3]) -> io::Result<()>;
@@ -60,16 +64,22 @@ impl Default for Settings {
     }
 }
 
+/// Default aliases for the first supported grid profile.
+pub type Session = DeviceSession<apc64::Apc64>;
+pub type OutputGrid = DeviceOutputGrid<apc64::Apc64>;
+pub type VisualSnapshot = DeviceVisualSnapshot<apc64::Apc64>;
+
 /// A bounded copy of logical wave state and grid ownership. A visual worker
 /// can render this at its own clock time without accessing the musical route.
 #[derive(Clone)]
-pub struct VisualSnapshot {
+pub struct DeviceVisualSnapshot<P: GridProfile> {
+    profile: PhantomData<P>,
     engine: Engine,
     owns_grid: bool,
     generation: u64,
 }
 
-impl VisualSnapshot {
+impl<P: GridProfile> DeviceVisualSnapshot<P> {
     pub fn owns_grid(&self) -> bool {
         self.owns_grid
     }
@@ -77,27 +87,27 @@ impl VisualSnapshot {
 
 /// Physical display cache owned by a visual worker. A consumer may discard
 /// intermediate snapshots; a mode change still forces a complete repaint.
-pub struct OutputGrid {
-    display: apc64::Display,
+pub struct DeviceOutputGrid<P: GridProfile> {
+    display: Display<P>,
     generation: Option<u64>,
 }
 
-impl Default for OutputGrid {
+impl<P: GridProfile> Default for DeviceOutputGrid<P> {
     fn default() -> Self {
         Self::new()
     }
 }
-impl OutputGrid {
+impl<P: GridProfile> DeviceOutputGrid<P> {
     pub fn new() -> Self {
         Self {
-            display: apc64::Display::new(),
+            display: Display::new(),
             generation: None,
         }
     }
 
     pub fn paint(
         &mut self,
-        state: &VisualSnapshot,
+        state: &DeviceVisualSnapshot<P>,
         now_ms: u64,
         io: &mut impl Transport,
     ) -> io::Result<()> {
@@ -114,16 +124,15 @@ impl OutputGrid {
     /// Clear the grid while the caller still owns it. Do not call after the
     /// physical view has changed or the device has disconnected.
     pub fn blackout(&mut self, io: &mut impl Transport) -> io::Result<()> {
-        self.display
-            .paint(&Frame::black(apc64::WIDTH, apc64::HEIGHT), io)
+        self.display.paint(&Frame::black(P::WIDTH, P::HEIGHT), io)
     }
 }
 
-pub struct Session {
+pub struct DeviceSession<P: GridProfile> {
     settings: Settings,
     engine: Engine,
-    display: apc64::Display,
-    held: [bool; apc64::PAD_COUNT],
+    display: Display<P>,
+    held: Vec<bool>,
     session_view: bool,
     generation: u64,
     stopped: bool,
@@ -141,26 +150,20 @@ impl Session {
     pub fn new() -> Self {
         Self::with_settings(Settings::default()).expect("valid default settings")
     }
-
+}
+impl<P: GridProfile> DeviceSession<P> {
     pub fn with_settings(settings: Settings) -> io::Result<Self> {
-        if settings.base_note > 64
-            || !(1..=16).contains(&settings.channel)
-            || !(1..=60_000).contains(&settings.duration_ms)
-        {
+        profile::validate::<P>(settings.base_note)?;
+        if !(1..=16).contains(&settings.channel) || !(1..=60_000).contains(&settings.duration_ms) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "expected base note 0..64, MIDI channel 1..16, and ripple duration 1..60000 ms",
+                "expected MIDI channel 1..16, and ripple duration 1..60000 ms",
             ));
         }
         Ok(Self {
-            engine: Engine::new(
-                apc64::WIDTH,
-                apc64::HEIGHT,
-                settings.color,
-                settings.duration_ms,
-            ),
-            display: apc64::Display::new(),
-            held: [false; apc64::PAD_COUNT],
+            engine: Engine::new(P::WIDTH, P::HEIGHT, settings.color, settings.duration_ms),
+            display: Display::new(),
+            held: vec![false; profile::cell_count::<P>()],
             session_view: true,
             generation: 0,
             stopped: false,
@@ -168,8 +171,9 @@ impl Session {
             settings,
         })
     }
-    pub fn visual_snapshot(&self) -> VisualSnapshot {
-        VisualSnapshot {
+    pub fn visual_snapshot(&self) -> DeviceVisualSnapshot<P> {
+        DeviceVisualSnapshot {
+            profile: PhantomData,
             engine: self.engine.clone(),
             owns_grid: self.session_view && !self.stopped,
             generation: self.generation,
@@ -197,20 +201,20 @@ impl Session {
         if self.stopped {
             return Ok(());
         }
-        match apc64::decode(bytes) {
-            Some(apc64::Input::SessionView(false)) => {
+        match P::decode(bytes) {
+            Some(DriverInput::GridActive(false)) => {
                 self.session_view = false;
                 self.engine.clear();
                 self.release_all(io)
             }
-            Some(apc64::Input::SessionView(true)) if !self.session_view => {
+            Some(DriverInput::GridActive(true)) if !self.session_view => {
                 self.release_all(io)?;
                 self.display.invalidate();
                 self.generation = self.generation.wrapping_add(1);
                 self.session_view = true;
                 Ok(())
             }
-            Some(apc64::Input::Pad(event)) if self.session_view => {
+            Some(DriverInput::Pad(event)) if self.session_view => {
                 self.process_pad(event, now_ms, io)
             }
             _ => Ok(()),
@@ -233,7 +237,9 @@ impl Session {
             PadEvent::Released { position } => (position, 0),
             _ => return Ok(()),
         };
-        let Some(pad) = apc64::pad_id(position) else {
+        let Some(pad) = P::cell(position)
+            .filter(|id| usize::from(*id) < self.held.len() && P::position(*id) == Some(position))
+        else {
             return Ok(());
         };
         if velocity == 0 {
@@ -276,7 +282,7 @@ impl Session {
 
     fn release_all(&mut self, io: &mut impl Transport) -> io::Result<()> {
         let mut error = None;
-        for pad in 0..apc64::PAD_COUNT as u8 {
+        for pad in 0..self.held.len() as u8 {
             if let Err(e) = self.release_one(pad, io) {
                 error.get_or_insert(e);
             }

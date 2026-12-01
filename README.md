@@ -2,7 +2,7 @@
 
 PAD / OS is a local performance runtime for programmable MIDI controllers. Its first use case pairs light waves on the Akai APC64 with sample playback in Ableton Live Lite. Musicians will be able to create and share shows, and developers will be able to add effects, device drivers and clients through documented interfaces.
 
-The [product mission](docs/PRODUCT-MISSION.md) contains the full specification in sections 0–24. The [roadmap](docs/ROADMAP.md) tracks milestones M0–M5 for the private `0xHericles/pad-os` repository.
+The [product mission](docs/PRODUCT-MISSION.md) contains the full specification in sections 0–24. The [roadmap](docs/ROADMAP.md) tracks milestones M0–M5 for the `0xHericles/pad-os` repository.
 
 ## Install and run the native CLI
 
@@ -48,7 +48,7 @@ The native runtime will own the device and the performance clock. Each physical 
 | CLI and runtime | Run shows with Studio closed. Use `pad` to diagnose the environment, discover devices, create, validate and run shows, or trigger a blackout. |
 | Shows and packs | Define the clock, layers, triggers, scenes and mappings in a versioned show format. Share performances as `.padpack` archives with validated manifests. |
 | Studio | Edit and monitor shows through the local HTTP/WebSocket API. The six planned workspaces are Performance, Effects, Timeline, Mappings, Packs and Diagnostics. The grid is the visual focus, with a paper-like background, thin borders and pastel accents. |
-| Device SDK | Each driver declares its grid, inputs, outputs, palette and capabilities. The APC64 is the first hardware target. Identity, firmware, modes and protocol behavior need evidence for each controller model. |
+| Device SDK | The [grid profile guide](docs/guides/DRIVERS.md) shows how to implement coordinate mapping, event decoding and LED encoding for another grid. The APC64 is the first hardware target. Identity, firmware, modes and protocol behavior need evidence for each controller model. |
 | Distribution | Rust and Cargo are the preferred foundation for the native runtime, with Svelte and TypeScript for Studio. The platform order is macOS, Windows, then Linux. Each platform must be tested before support is announced. |
 
 ## Ableton integration and hardware testing
@@ -56,3 +56,5 @@ The native runtime will own the device and the performance clock. Each physical 
 The mission defines four modes. **Simulator** uses a virtual device. In **Standalone**, the runtime controls the physical device without a DAW. **Performance** sends musical notes to Live through a virtual port while controlling the LEDs through the physical output. **Native** is experimental. The proposed MIDI proxy and Remote Script approaches would preserve Live's clip controls, faders and feedback while giving one component ownership of the physical output.
 
 The native Performance Mode backend targets macOS CoreMIDI and an existing dedicated IAC bus. It requires explicit hardware opt-in. Follow the [disposable Live Set bench guide](docs/guides/HARDWARE-BENCH.md) before opening physical ports. The Python prototype also requires disabling the APC64 control surface in Live. The first hardware test is to press and release one pad, see one wave, hear exactly one sample attack and verify its Note Off. Then restore native control and check for retriggers or stuck notes. The [APC64 capability matrix](docs/protocols/APC64.md) lists the hardware checks still outstanding. The [native runtime decision record](docs/adr/0001-native-runtime.md) explains the proposed architecture.
+
+See the [software timing measurements](docs/guides/PERFORMANCE.md) for the scope of the routing and rendering benchmarks, and the [distribution guide](docs/guides/DISTRIBUTION.md) for source installs and candidate packages.
