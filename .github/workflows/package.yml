@@ -1,0 +1,46 @@
+name: Build candidate packages
+
+on: workflow_dispatch
+
+env:
+  RUSTUP_TOOLCHAIN: 1.100.1
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: macos-15
+            target: x86_64-apple-darwin
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install release toolchain
+        shell: bash
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target ${{ matrix.target }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: cargo build --locked --release -p pad-cli --target ${{ matrix.target }}
+      - name: Archive the executable and checksum
+        shell: bash
+        env:
+          PAD_TARGET: ${{ matrix.target }}
+        run: python packaging/archive.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pad-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
