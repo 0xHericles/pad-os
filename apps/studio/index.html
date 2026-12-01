@@ -3,30 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f4ec">
+  <meta name="theme-color" content="#f5f1e7">
   <title>Performance · PAD / OS Studio</title>
   <link rel="stylesheet" href="/studio.css">
   <script src="/studio.js" defer></script>
 </head>
 <body>
-  <header class="masthead"><span class="wordmark">PAD <i>/</i> OS</span><span>Studio</span></header>
+  <header class="masthead">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><strong>PAD / OS</strong><span class="brand-section">Studio</span></div>
+    <span id="status" class="status" role="status">Connecting to simulator</span>
+  </header>
   <main>
-    <section class="canvas" aria-labelledby="performance-title">
-      <div class="heading"><h1 id="performance-title">Performance</h1><span class="status" id="status" role="status">Connecting</span></div>
-      <div class="surface">
-        <div class="surface-label"><span>APC64</span><span>Virtual device</span></div>
-        <div class="grid" id="grid" role="group" aria-label="Simulated APC64 pad grid"></div>
-      </div>
-    </section>
-    <aside aria-label="Performance controls">
-      <h2>Pad input</h2>
-      <p>Tap a pad to play the current show. Each tap sends a press and release to the simulator.</p>
-      <div class="velocity"><label for="velocity">Velocity</label><output id="velocity-display" for="velocity">100</output></div>
-      <input id="velocity" type="range" min="1" max="127" value="100">
-      <dl><div><dt>Device</dt><dd>Simulator</dd></div><div><dt>Pad hits</dt><dd id="hits">—</dd></div><div><dt>Held notes</dt><dd id="held">—</dd></div><div><dt>MIDI output</dt><dd>Simulated</dd></div></dl>
-      <p class="note">Colors approximate the LEDs. The runtime stays active when you close Studio.</p>
-      <p id="action-error" role="alert"></p>
-    </aside>
+    <header class="show-header">
+      <div><p class="section-label">Performance</p><h1 id="show-name">Loading show…</h1></div>
+      <div class="show-effect"><span id="effect-swatch" class="swatch" hidden></span><span id="effect">—</span><span id="duration"></span></div>
+    </header>
+    <div class="workspace">
+      <section aria-labelledby="instrument-title">
+        <div class="instrument">
+          <div class="instrument-header"><h2 id="instrument-title">APC64</h2><span>Virtual controller</span></div>
+          <div id="grid" class="grid" role="group" aria-label="Simulated APC64 pad grid" aria-describedby="grid-help"></div>
+        </div>
+        <p class="grid-help" id="grid-help">Tap a pad to play. Use the <kbd>arrow keys</kbd> to move and <kbd>Enter</kbd> or <kbd>Space</kbd> to trigger.</p>
+        <p class="motion-note">Your reduced-motion setting hides animated LEDs. The highlighted pad shows the last tap.</p>
+      </section>
+      <aside class="inspector" aria-label="Performance inspector">
+        <section class="event-panel" aria-labelledby="last-hit-title">
+          <h2 class="section-label" id="last-hit-title">Last hit</h2>
+          <div class="event-body">
+            <p class="empty-hit" id="empty-hit">Tap a pad to see its MIDI note.</p>
+            <div id="last-event" aria-hidden="true">
+              <div class="event-pair">
+                <div><span class="event-value" id="last-pad">—</span><span class="event-unit">Pad</span></div>
+                <span aria-hidden="true" class="event-arrow">→</span>
+                <div><span class="event-value" id="last-note">—</span><span class="event-unit">MIDI note</span></div>
+              </div>
+              <dl class="event-meta"><div><dt>Velocity</dt><dd id="last-velocity">—</dd></div><div><dt>Channel</dt><dd id="last-channel">—</dd></div></dl>
+            </div>
+          </div>
+          <p class="sr-only" id="hit-announcement" role="status" aria-atomic="true"></p>
+        </section>
+        <section class="input-panel" aria-labelledby="input-title">
+          <h2 id="input-title">Pad input</h2>
+          <div class="slider-label"><label for="velocity">Tap velocity</label><output for="velocity" id="velocity-display">100</output></div>
+          <input type="range" id="velocity" min="1" max="127" value="100" aria-describedby="velocity-range">
+          <div class="range" id="velocity-range"><span>1</span><span>127</span></div>
+        </section>
+        <section class="routing-panel" aria-labelledby="routing-title">
+          <h2 id="routing-title">Routing</h2>
+          <dl class="routes">
+            <div><dt>Destination</dt><dd>Simulator only</dd></div>
+            <div><dt>Base note / channel</dt><dd id="route">—</dd></div>
+            <div><dt>Pad hits</dt><dd id="hits">—</dd></div>
+            <div><dt>Held notes</dt><dd id="held">—</dd></div>
+          </dl>
+        </section>
+        <p id="action-error" role="alert"></p>
+      </aside>
+    </div>
   </main>
 </body>
 </html>
