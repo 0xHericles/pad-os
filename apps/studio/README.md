@@ -8,6 +8,10 @@ The **Simulator online** indicator means the native simulator is responding. The
 
 The Rust engine computes each frame. Studio adds that light to the graphite pad surface so dim LEDs stay brighter than unlit pads. With the system’s reduced-motion setting enabled, Studio hides the animated LEDs and marks the last pad. The runtime keeps advancing when the browser closes. Ctrl+C stops the process.
 
+![A simulated pad strike sending note 63 while Aurora spreads across the grid](../../docs/images/studio-ripple.png)
+
+[First-session setup](../../docs/guides/GETTING-STARTED.md) · [Desktop and mobile screenshots](../../README.md#studio-screenshots)
+
 ## Simulator HTTP API v1
 
 | Request | Result |

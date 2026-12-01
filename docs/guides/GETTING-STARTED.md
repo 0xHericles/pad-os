@@ -27,9 +27,11 @@ cargo run --locked -- studio
 
 The first build downloads dependencies. Leave the terminal running. When it prints `Studio listening at http://127.0.0.1:8787/ (simulator only)`, open [Studio on this computer](http://127.0.0.1:8787/).
 
+![The first Studio session, showing Simulator online and the idle 8×8 grid](../images/studio-idle.png)
+
 When Studio shows **Simulator online**, click the bottom-left pad (pad 0). A wave spreads from that corner. **Last hit** shows the pad, mapped note, velocity and channel. The default show maps pad 0 to note 36 on channel 1. Each tap simulates a press and release, so one tap registers one hit and leaves zero held notes. To play from the keyboard, focus the grid, choose a pad with the arrow keys and press Enter or Space. Studio produces visual feedback without opening physical MIDI ports.
 
-Closing the tab leaves the runtime active. Reopen the same URL to see your hit count. Press **Ctrl+C in the terminal** to stop the server.
+See the [active ripple](../images/studio-ripple.png) and [phone layout](../../README.md#studio-screenshots) for comparison. Closing the tab leaves the runtime active. Reopen the same URL to see your hit count. Press **Ctrl+C in the terminal** to stop the server.
 
 ## 3. Install the CLI locally
 

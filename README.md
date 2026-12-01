@@ -2,6 +2,12 @@
 
 Play a pad and watch a wave travel across an 8×8 grid. Studio and the `pad` CLI run the same effects engine. The default Aurora show pairs a mint ripple with a musical note. You can try the whole gesture on your computer before connecting a controller.
 
+[Run Studio locally](#play-your-first-pad) · [Studio screenshots](#studio-screenshots) · [APC64 and Ableton setup](#try-an-apc64-with-ableton-live-lite)
+
+[![A mint ripple expanding across the virtual APC64. Last hit shows pad 27, note 63, velocity 127 and channel 1.](docs/images/studio-ripple.png)](docs/images/studio-ripple.png)
+
+*Aurora after one tap. The ring keeps moving after the note is released. The inspector shows one hit and zero held notes.*
+
 ## Play your first pad
 
 Install [Git](https://git-scm.com/downloads/) and [stable Rust with Cargo](https://rust-lang.org/tools/install/). Then run these commands in a terminal.
@@ -12,13 +18,16 @@ cd pad-os
 cargo run --locked -- studio
 ```
 
-Open **[http://127.0.0.1:8787/](http://127.0.0.1:8787/)** and tap a pad near the center. A ripple spreads from your tap, and **Last hit** shows the pad, routed note, velocity and channel. Lower **Tap velocity** and tap again to see the difference. Studio runs in simulation with a virtual MIDI destination. Closing the tab leaves the session running. Press **Ctrl+C** in the terminal to stop it.
+Open **[http://127.0.0.1:8787/](http://127.0.0.1:8787/)** and tap the bottom-left pad. A ripple spreads from pad **0**. **Last hit** shows MIDI note **36** on channel **1**, and **Held notes** returns to **0**. You can also Tab into the grid, move with the arrow keys and trigger with Enter or Space. Lower **Tap velocity** and tap again to see the difference. Studio runs in simulation with a virtual MIDI destination. Closing the tab leaves the session running. Press **Ctrl+C** in the terminal to stop it.
 
 [Getting Started](docs/guides/GETTING-STARTED.md) walks through the first build, local installation, physical setup and troubleshooting.
 
-![Aurora's mint ripple spreading from a pad in the running Studio simulator](docs/images/studio-ripple.png)
+## Studio screenshots
 
-*Pad 27 sends simulated note 63 on channel 1. The wave continues after the note is released.* [Idle desktop grid](docs/images/studio-idle.png) · [Playable grid on a narrow screen](docs/images/studio-mobile.png)
+| Desktop before the first tap | Studio on a phone-width screen |
+| --- | --- |
+| <a href="docs/images/studio-idle.png"><img src="docs/images/studio-idle.png" width="590" alt="Idle desktop Studio with 64 pads, the Simulator online indicator and a prompt to tap a pad"></a> | <a href="docs/images/studio-mobile.png"><img src="docs/images/studio-mobile.png" width="200" alt="Aurora on a narrow screen, with a ripple on the grid and the last hit below it"></a> |
+| The grid is ready when **Simulator online** appears. | At 390 pixels wide, the grid sits above the note and velocity controls. |
 
 ## Install the CLI
 
@@ -38,6 +47,20 @@ With the default mapping, pad 0 sends Note On for note 36 on channel 1 and a mat
 The APC64 is the first physical driver for this multi-controller project. Its macOS Performance mode is **bench-only**. Physical testing with an APC64 and Live Lite is pending.
 
 Use a disposable Live Set, an existing dedicated IAC bus and the CLI's explicit hardware opt-in. PAD / OS owns the APC64 LEDs while Live receives musical notes through the IAC input. The first acceptance test is one pad press, one wave, exactly one sample attack and a matching release, followed by restoration of Live's native controls. The guide covers **Track** for a sample instrument and **Remote** for a mapped clip. Simultaneous use of Live's native control surface remains experimental. [Step-by-step hardware setup](docs/guides/GETTING-STARTED.md#4-optional-hardware-bench-on-macos) · [Bench checklist and recovery](docs/guides/HARDWARE-BENCH.md) · [APC64 capability matrix](docs/protocols/APC64.md)
+
+## What has been verified
+
+| Check | Result |
+| --- | --- |
+| Clean Linux checkout | Built and launched Studio, installed `pad` from source, and ran the installed executable. One simulated press and release produced one wave, one Note On, one Note Off and zero held notes. |
+| Studio in Chromium | Played the grid at desktop, tablet and phone widths. Checked keyboard repeat suppression, reduced-motion feedback, reconnection and closing and reopening the tab. |
+| Regression tests | 35 Rust tests and all 14 tests in the Python reference passed for the [Studio milestone](https://github.com/0xHericles/pad-os/commit/d5f5bc07c298a2139b180cc2bdf60211d5ad1bee). Rust formatting and Clippy passed. |
+
+## Desktop app options
+
+Today, `pad` is a native Rust executable with Studio embedded. It serves the interface to a local browser. A proposed desktop version would open that same interface in its own window. Tauri is one option for bundling the existing HTML, CSS and JavaScript with a Rust application on macOS, Windows and Linux. [Tauri overview](https://v2.tauri.app/start/)
+
+The first milestone would be a double-clickable macOS simulator that works without a terminal. Closing and reopening its window should preserve the running session, and **Quit** should stop the runtime cleanly. A Windows simulator could follow using the same interface. The physical MIDI backend currently targets macOS only. A Windows performance release would also need a Windows MIDI backend and a tested route into the DAW. Signed desktop installers are a later distribution milestone. [Distribution guide](docs/guides/DISTRIBUTION.md)
 
 ## Project guide
 
