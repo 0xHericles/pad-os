@@ -68,7 +68,11 @@ fn default_core_library() -> io::Result<PathBuf> {
             }
             let core = app.join("Contents/App-Resources/Core Library");
             if core.is_dir() {
-                candidates.push((!name.to_lowercase().contains("beta"), bundle_version(&app), core));
+                candidates.push((
+                    !name.to_lowercase().contains("beta"),
+                    bundle_version(&app),
+                    core,
+                ));
             }
         }
     }

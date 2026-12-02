@@ -39,6 +39,7 @@ jobs:
           "$RUNNER_TEMP/pad-install/bin/pad" live install --user-library "$RUNNER_TEMP/live-library"
           "$RUNNER_TEMP/pad-install/bin/pad" live status --user-library "$RUNNER_TEMP/live-library" --json
           "$RUNNER_TEMP/pad-install/bin/pad" live preview A2 --beat 2 --json
+          "$RUNNER_TEMP/pad-install/bin/pad" live strips --json
       - name: Check the Live surfaces
         run: python3 -m unittest discover -s tests/ableton
       - name: Check the Python reference
