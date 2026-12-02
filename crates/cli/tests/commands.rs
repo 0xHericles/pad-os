@@ -101,16 +101,18 @@ fn doctor_reports_all_modes_without_probing_hardware() {
     let text = successful(&["doctor"]);
     assert!(json.contains(r#""ports_probed":false"#));
     assert!(json.contains(r#""simulator":"available","standalone":"unavailable""#));
-    assert!(json.contains(r#""native":"unavailable""#));
     assert!(text.contains("Simulator: available"));
     assert!(text.contains("Standalone: unavailable"));
-    assert!(text.contains("Native: unavailable"));
     assert!(text.contains("doctor did not probe devices"));
     if cfg!(target_os = "macos") {
+        assert!(json.contains(r#""native":"live_hosted""#));
+        assert!(text.contains("pad live status"));
         assert!(json.contains(r#""performance":"bench_only""#));
         assert!(json.contains(r#""port_enumeration":"available_via_pad_ports""#));
         assert!(text.contains("Performance: macOS bench only"));
     } else {
+        assert!(json.contains(r#""native":"unavailable""#));
+        assert!(text.contains("Native: unavailable"));
         assert!(json.contains(r#""performance":"unsupported_platform""#));
         assert!(json.contains(r#""port_enumeration":"unsupported_platform""#));
         assert!(text.contains("Performance: unsupported"));

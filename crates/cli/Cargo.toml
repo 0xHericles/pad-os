@@ -10,6 +10,8 @@ name = "pad"
 path = "src/main.rs"
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 pad-runtime = { path = "../runtime" }
 pad-midi = { path = "../midi" }
 pad-shows = { path = "../shows" }

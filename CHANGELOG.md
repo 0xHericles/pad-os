@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `pad live cues`, `preview`, `install` and `status` for the Flower Session and Note Mode lightshows. Session playback synchronizes the colored figures and moving shadows to Live's clip position.
+
 - Published the PAD / OS engineering mission, milestone roadmap and APC64 Python reference prototype.
 - Translated the repository, simulator and launchers into English.
 - Added the native `pad` CLI, deterministic ripple simulator, versioned show and pack support, an embedded Studio view and an opt-in macOS CoreMIDI bench driver for APC64.

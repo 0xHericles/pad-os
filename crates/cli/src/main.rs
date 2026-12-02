@@ -1,3 +1,6 @@
+mod live;
+mod live_preview;
+
 use pad_runtime::{RecordingTransport, Session};
 use pad_shows::Show;
 use std::collections::BTreeMap;
@@ -17,6 +20,7 @@ Usage: pad <command> [options]
   validate SHOW                    Check a versioned show
   simulate [SHOW] [options]        Press and release one simulated pad
   run [SHOW] [options]             Run an opt-in APC64 performance session
+  live <command>                   Preview clip lightshows or install them in Ableton Live
   studio [SHOW] [--port PORT]      Open a local interactive simulator server
   pack validate PACK               Check a portable performance pack
   pack create SHOW PACK            Package a show
@@ -28,6 +32,47 @@ Simulation options: --pad 0..63, --velocity 1..127, --hold-ms 1..60000
 Hardware options: --hardware --ack-live-surface-off --in-port NAME
                   --out-port NAME --midi-to NAME
 Use the APC64 DAW ports and a dedicated virtual destination for Live.";
+
+const LIVE_HELP: &str = "\
+Usage: pad live <command>
+
+  cues [--json]                         List the Flower cues and their durations
+  preview CUE [--beat BEAT] [--bpm BPM] [--json]
+                                        Play or inspect the 8×8 Session lightshow
+  status [--user-library DIR] [--json]  Check the installed control surfaces
+  install [--user-library DIR]          Install or update the control surfaces
+
+Preview runs locally with Python 3. During a performance Ableton follows the
+actual clips and drives the pads. The terminal can be closed after installation.";
+
+fn live_command(args: &[String]) -> io::Result<()> {
+    let Some((command, rest)) = args.split_first() else {
+        println!("{LIVE_HELP}");
+        return Ok(());
+    };
+    if matches!(command.as_str(), "help" | "--help" | "-h") && rest.is_empty() {
+        println!("{LIVE_HELP}");
+        return Ok(());
+    }
+    if rest == ["--help"] || rest == ["-h"] {
+        let usage = match command.as_str() {
+            "cues" => "pad live cues [--json]",
+            "preview" => "pad live preview CUE [--beat BEAT] [--bpm BPM] [--json]",
+            "status" => "pad live status [--user-library DIR] [--json]",
+            "install" => "pad live install [--user-library DIR]",
+            _ => return Err(invalid(format!("unknown live command: {command}"))),
+        };
+        println!("Usage: {usage}");
+        return Ok(());
+    }
+    match command.as_str() {
+        "cues" => live_preview::cues(rest),
+        "preview" => live_preview::preview(rest),
+        "status" => live::status(rest),
+        "install" => live::install(rest),
+        _ => Err(invalid(format!("unknown live command: {command}. Run 'pad live --help'."))),
+    }
+}
 
 fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.into())
@@ -109,23 +154,25 @@ impl<'a> Options<'a> {
 
 fn doctor(args: &[String]) -> io::Result<()> {
     let opts = Options::parse(args, &["--json"], &[], 0)?;
-    let (performance, enumeration) = if pad_midi::HARDWARE_AVAILABLE {
-        ("bench_only", "available_via_pad_ports")
+    let (performance, native, enumeration) = if pad_midi::HARDWARE_AVAILABLE {
+        ("bench_only", "live_hosted", "available_via_pad_ports")
     } else {
-        ("unsupported_platform", "unsupported_platform")
+        ("unsupported_platform", "unavailable", "unsupported_platform")
     };
     if opts.values.contains_key("--json") {
         println!(
             concat!(
                 r#"{{"platform":"{}","simulator":true,"midi_backend":"{}","hardware_backend_compiled":{},"#,
-                r#""hardware_validation":"pending","native_mode":"experimental, unavailable","#,
-                r#""modes":{{"simulator":"available","standalone":"unavailable","performance":"{}","native":"unavailable"}},"#,
+                r#""hardware_validation":"pending","native_mode":"{}","#,
+                r#""modes":{{"simulator":"available","standalone":"unavailable","performance":"{}","native":"{}"}},"#,
                 r#""port_enumeration":"{}","ports_probed":false}}"#,
             ),
             env::consts::OS,
             pad_midi::BACKEND,
             pad_midi::HARDWARE_AVAILABLE,
+            native,
             performance,
+            native,
             enumeration,
         );
     } else {
@@ -142,7 +189,11 @@ fn doctor(args: &[String]) -> io::Result<()> {
                 "Port enumeration: unsupported on this platform; doctor did not probe devices"
             );
         }
-        println!("Native: unavailable; coexistence with Live's control surface is experimental");
+        if pad_midi::HARDWARE_AVAILABLE {
+            println!("Native: Live-hosted APC64 lightshows; inspect installation with 'pad live status'");
+        } else {
+            println!("Native: unavailable on this platform; try 'pad live preview A2' offline");
+        }
     }
     Ok(())
 }
@@ -223,6 +274,9 @@ fn execute(args: &[String]) -> io::Result<()> {
         println!("{HELP}");
         return Ok(());
     };
+    if command == "live" {
+        return live_command(args);
+    }
     if args == ["--help"] || args == ["-h"] {
         let usage = match command.as_str() {
             "doctor" => "pad doctor [--json]",

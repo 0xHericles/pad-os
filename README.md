@@ -44,7 +44,18 @@ With the default mapping, pad 0 sends Note On for note 36 on channel 1 and a mat
 
 ## Try an APC64 with Ableton Live Lite
 
-The APC64 is the first physical driver for this multi-controller project. Its macOS Performance mode is **bench-only**. Physical testing with an APC64 and Live Lite is pending.
+For the **Flower in a Hurricane** set, the CLI includes a Live integration that follows Session clips and keeps the APC64’s native transport, tempo and scene controls. Try the commands from any directory.
+
+```sh
+pad live cues
+pad live preview A2
+pad live preview V --beat 12 --json
+pad live status
+```
+
+Run `pad live install` once on the Mac that runs Live. The CLI installs the Session and Note Mode lightshows. After setup, opening the set starts the integration. [Setup, preview and status](docs/guides/LIVE-LIGHTSHOWS.md)
+
+The CLI also has a direct CoreMIDI driver. Its macOS Performance mode is **bench-only**.
 
 Use a disposable Live Set, an existing dedicated IAC bus and the CLI's explicit hardware opt-in. PAD / OS owns the APC64 LEDs while Live receives musical notes through the IAC input. The first acceptance test is one pad press, one wave, exactly one sample attack and a matching release, followed by restoration of Live's native controls. The guide covers **Track** for a sample instrument and **Remote** for a mapped clip. Simultaneous use of Live's native control surface remains experimental. [Step-by-step hardware setup](docs/guides/GETTING-STARTED.md#4-optional-hardware-bench-on-macos) · [Bench checklist and recovery](docs/guides/HARDWARE-BENCH.md) · [APC64 capability matrix](docs/protocols/APC64.md)
 
