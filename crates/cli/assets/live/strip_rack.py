@@ -92,14 +92,15 @@ def map_parameter(param, macro, template, limits, low, high):
     set_value(param, limits + "/Max", high)
 
 
-def make_device(core, index, strip, key_template, schema):
-    path, device_class, target, start, end, settings = EFFECTS[index]
+def make_device(core, serial_index, strip, key_template, schema):
+    path, device_class, target, start, end, settings = EFFECTS[serial_index]
+    macro_index = strip["rack_macro"] - 1
     device = read_preset(core, "Devices/Audio Effects/" + path + ".adv").find(device_class)
     if device is None:
         raise ValueError(f"Expected {device_class} in {path}.adv")
     # ADV stores a bare device; ADG stores each as an independently indexed preset.
     device.set("Id", "0")
-    preset = ET.Element("AbletonDevicePreset", Id=str(index))
+    preset = ET.Element("AbletonDevicePreset", Id=str(serial_index))
     preset.append(deepcopy(require(schema, "OverwriteProtectionNumber")))
     ET.SubElement(preset, "Device").append(device)
     ET.SubElement(preset, "PresetRef")
@@ -111,20 +112,21 @@ def make_device(core, index, strip, key_template, schema):
     is_output = device_class == "StereoGain"
     set_value(device, target + "/Manual", end if is_output else start)
     set_value(device, "On/Manual", "true" if is_output else "false")
-    map_parameter(require(device, target), index, key_template, "MidiControllerRange", start, end)
+    map_parameter(require(device, target), macro_index, key_template, "MidiControllerRange", start, end)
     if not is_output:
-        map_parameter(require(device, "On"), index, key_template, "MidiCCOnOffThresholds", 1, 127)
+        map_parameter(require(device, "On"), macro_index, key_template, "MidiCCOnOffThresholds", 1, 127)
     return preset
 
 
 def make_rack(core_library, manifest):
     strips = manifest["strips"]
     if ([s["strip"] for s in strips] != list(range(1, 9)) or
+            sorted(s["rack_macro"] for s in strips) != list(range(1, 9)) or
             [s["default"] for s in strips] != [0] * 7 + [127] or
             len({s["name"] for s in strips}) != 8 or
             not all(s["name"].strip() and s["description"].strip() for s in strips) or
             not manifest["rack"].strip()):
-        raise ValueError("Expected a rack name and eight numbered, uniquely named strips")
+        raise ValueError("Expected eight distinct rack macros assigned to the eight named strips")
     root = read_preset(core_library, SCHEMA_PRESET)
     group = require(root, "GroupDevicePreset")
     rack = require(group, "Device/AudioEffectGroupDevice")
@@ -146,11 +148,15 @@ def make_rack(core_library, manifest):
     set_value(rack, "AreMacroControlsVisible", "true")
     require(rack, "MacroVariations/MacroSnapshots").clear()
     fresh_reference(rack, group, rack.tag, "Racks/Audio Effect Racks/Audio Effect Rack")
-    for index, strip in enumerate(strips):
-        set_value(rack, f"MacroDisplayNames.{index}", strip["name"])
-        set_value(rack, f"MacroControls.{index}/Manual", strip["default"])
-        set_value(rack, f"MacroDefaults.{index}", strip["default"])
-        set_value(rack, f"MacroAnnotations.{index}", strip["description"])
+    # Live's APC64 DEVICE bank addresses an eight-macro rack in two groups
+    # of four. The physical strip order and the rack's macro slots differ.
+    for strip in strips:
+        macro_index = strip["rack_macro"] - 1
+        set_value(rack, f"MacroDisplayNames.{macro_index}", strip["name"])
+        set_value(rack, f"MacroColor.{macro_index}", strip["live_color"])
+        set_value(rack, f"MacroControls.{macro_index}/Manual", strip["default"])
+        set_value(rack, f"MacroDefaults.{macro_index}", strip["default"])
+        set_value(rack, f"MacroAnnotations.{macro_index}", strip["description"])
     branches.clear()
     branches.append(chain)
     chain.set("Id", "0")

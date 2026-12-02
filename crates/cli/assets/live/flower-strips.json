@@ -1,13 +1,13 @@
 {
   "rack": "PAD OS Performance FX",
   "strips": [
-    {"strip": 1, "name": "Bass Cut", "description": "Reduce the low end.", "default": 0},
-    {"strip": 2, "name": "Treble Cut", "description": "Soften the high end.", "default": 0},
-    {"strip": 3, "name": "Pulse", "description": "Add beat-synced tremolo.", "default": 0},
-    {"strip": 4, "name": "Stutter", "description": "Chop the sound into rhythmic pulses.", "default": 0},
-    {"strip": 5, "name": "Dub Echo", "description": "Bring in tempo-synced delay taps.", "default": 0},
-    {"strip": 6, "name": "Space", "description": "Add a reverb wash.", "default": 0},
-    {"strip": 7, "name": "Grit", "description": "Add digital crunch.", "default": 0},
-    {"strip": 8, "name": "Volume", "description": "Raise the rack output from silence at the bottom to 0 dB at the top.", "default": 127}
+    {"strip": 1, "rack_macro": 1, "name": "Bass Cut", "description": "Reduce the low end.", "default": 0, "live_color": 41},
+    {"strip": 2, "rack_macro": 2, "name": "Treble Cut", "description": "Soften the high end.", "default": 0, "live_color": 41},
+    {"strip": 3, "rack_macro": 5, "name": "Pulse", "description": "Add beat-synced tremolo.", "default": 0, "live_color": 41},
+    {"strip": 4, "rack_macro": 6, "name": "Stutter", "description": "Chop the sound into rhythmic pulses.", "default": 0, "live_color": 55},
+    {"strip": 5, "rack_macro": 3, "name": "Dub Echo", "description": "Bring in tempo-synced delay taps.", "default": 0, "live_color": 27},
+    {"strip": 6, "rack_macro": 4, "name": "Space", "description": "Add a reverb wash.", "default": 0, "live_color": 27},
+    {"strip": 7, "rack_macro": 7, "name": "Grit", "description": "Add digital crunch.", "default": 0, "live_color": 69},
+    {"strip": 8, "rack_macro": 8, "name": "Volume", "description": "Raise the rack output from silence at the bottom to 0 dB at the top.", "default": 127, "live_color": 69}
   ]
 }

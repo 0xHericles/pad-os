@@ -10,12 +10,7 @@ fn spawn(mut python: Command, script: &str, args: &[&OsStr]) -> io::Result<Child
         .spawn()
 }
 
-pub(super) fn run(
-    script: &str,
-    args: &[&OsStr],
-    input: &[u8],
-    purpose: &str,
-) -> io::Result<()> {
+pub(super) fn run(script: &str, args: &[&OsStr], input: &[u8], purpose: &str) -> io::Result<()> {
     let child = spawn(Command::new("python3"), script, args);
     #[cfg(windows)]
     let child = child.or_else(|error| {
@@ -39,6 +34,8 @@ pub(super) fn run(
     if status.success() {
         Ok(())
     } else {
-        Err(io::Error::other(format!("Python failed to {purpose} ({status})")))
+        Err(io::Error::other(format!(
+            "Python failed to {purpose} ({status})"
+        )))
     }
 }

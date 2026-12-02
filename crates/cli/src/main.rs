@@ -65,7 +65,9 @@ fn live_command(args: &[String]) -> io::Result<()> {
             "preview" => "pad live preview CUE [--beat BEAT] [--bpm BPM] [--json]",
             "status" => "pad live status [--user-library DIR] [--json]",
             "install" => "pad live install [--user-library DIR]",
-            "strips" => "pad live strips [--json] | pad live strips build OUTPUT.adg [--core-library DIR]",
+            "strips" => {
+                "pad live strips [--json] | pad live strips build OUTPUT.adg [--core-library DIR]"
+            }
             _ => return Err(invalid(format!("unknown live command: {command}"))),
         };
         println!("Usage: {usage}");
