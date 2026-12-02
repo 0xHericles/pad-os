@@ -1,5 +1,7 @@
 mod live;
 mod live_preview;
+mod live_python;
+mod live_strips;
 
 use pad_runtime::{RecordingTransport, Session};
 use pad_shows::Show;
@@ -41,6 +43,9 @@ Usage: pad live <command>
                                         Play or inspect the 8×8 Session lightshow
   status [--user-library DIR] [--json]  Check the installed control surfaces
   install [--user-library DIR]          Install or update the control surfaces
+  strips [--json]                      List the eight APC64 performance macros
+  strips build OUTPUT.adg [--core-library DIR]
+                                        Build a native Live Audio Effect Rack
 
 Preview runs locally with Python 3. During a performance Ableton follows the
 actual clips and drives the pads. The terminal can be closed after installation.";
@@ -60,6 +65,7 @@ fn live_command(args: &[String]) -> io::Result<()> {
             "preview" => "pad live preview CUE [--beat BEAT] [--bpm BPM] [--json]",
             "status" => "pad live status [--user-library DIR] [--json]",
             "install" => "pad live install [--user-library DIR]",
+            "strips" => "pad live strips [--json] | pad live strips build OUTPUT.adg [--core-library DIR]",
             _ => return Err(invalid(format!("unknown live command: {command}"))),
         };
         println!("Usage: {usage}");
@@ -70,6 +76,7 @@ fn live_command(args: &[String]) -> io::Result<()> {
         "preview" => live_preview::preview(rest),
         "status" => live::status(rest),
         "install" => live::install(rest),
+        "strips" => live_strips::strips(rest),
         _ => Err(invalid(format!(
             "unknown live command: {command}. Run 'pad live --help'."
         ))),
