@@ -18,6 +18,8 @@ Hardware testing is pending. In its experimental hardware mode, the prototype ow
 | Studio | The [playable Performance view](../apps/studio/README.md) shows the runtime’s frames, show settings and last routed note. It supports pointer and keyboard input, narrow screens and a static reduced-motion view. Closing Studio leaves the simulator running. | A physical performance client, event subscriptions and the editing workspaces. |
 | Distribution | Local Cargo installation, CI checks and a manual workflow to build candidate archives and checksums. | Install/upgrade/removal on each target, signed releases and Homebrew. |
 
+The CLI can also build an eight-strip Main rack covering seven performance effects and mix volume. Live's native Device bank can stay locked to the rack across Session and Note. The musician can switch to the native Volume, Pan or Send banks during playback.
+
 ## Priorities
 
 1. **Reliable musical input.** Give the runtime exclusive ownership of the physical port and prioritize Note On and Note Off over disposable animation frames. A slow animation or client must never delay a note release.

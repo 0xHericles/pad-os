@@ -1,7 +1,6 @@
 use super::{invalid, Options};
 use serde::{Deserialize, Serialize};
 use std::io;
-use std::process::{Child, Command, Stdio};
 
 const TIMING: &str = include_str!("../assets/live/Flower_APC64/flower-timing.json");
 // Execute the exact compositor installed in Live. Only timing and presentation
@@ -86,36 +85,6 @@ fn decimal_value(opts: &Options<'_>, key: &str) -> io::Result<Option<f64>> {
         .transpose()
 }
 
-fn spawn_renderer(mut python: Command) -> io::Result<Child> {
-    python
-        .args(["-I", "-X", "utf8", "-c", PREVIEW])
-        .stdin(Stdio::piped())
-        .spawn()
-}
-
-fn renderer() -> io::Result<Child> {
-    let child = spawn_renderer(Command::new("python3"));
-    #[cfg(windows)]
-    let child = child.or_else(|error| {
-        if error.kind() != io::ErrorKind::NotFound {
-            return Err(error);
-        }
-        let mut launcher = Command::new("py");
-        launcher.arg("-3");
-        spawn_renderer(launcher)
-    });
-    child.map_err(|error| {
-        if error.kind() == io::ErrorKind::NotFound {
-            io::Error::new(
-                error.kind(),
-                "install Python 3 to preview the Live renderer",
-            )
-        } else {
-            error
-        }
-    })
-}
-
 pub(super) fn preview(args: &[String]) -> io::Result<()> {
     let opts = Options::parse(args, &["--json"], &["--beat", "--bpm"], 1)?;
     let query = opts
@@ -150,15 +119,10 @@ pub(super) fn preview(args: &[String]) -> io::Result<()> {
         "bpm": bpm,
         "json": opts.values.contains_key("--json"),
     });
-    let mut child = renderer()?;
-    let input_result = serde_json::to_writer(child.stdin.take().expect("piped stdin"), &input);
-    let status = child.wait()?;
-    input_result?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(io::Error::other(format!(
-            "Live preview exited with {status}"
-        )))
-    }
+    super::live_python::run(
+        PREVIEW,
+        &[],
+        &serde_json::to_vec(&input)?,
+        "preview the Live renderer",
+    )
 }

@@ -51,6 +51,7 @@ pad live cues
 pad live preview A2
 pad live preview V --beat 12 --json
 pad live status
+pad live strips
 ```
 
 Run `pad live install` once on the Mac that runs Live. The CLI installs the Session and Note Mode lightshows. After setup, opening the set starts the integration. [Setup, preview and status](docs/guides/LIVE-LIGHTSHOWS.md)

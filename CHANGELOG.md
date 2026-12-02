@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `pad live strips` to list the APC64 touch controls and build an eight-macro Live performance rack from an installed Core Library.
+
 - Added `pad live cues`, `preview`, `install` and `status` for the Flower Session and Note Mode lightshows. Session playback synchronizes the colored figures and moving shadows to Live's clip position.
 
 - Published the PAD / OS engineering mission, milestone roadmap and APC64 Python reference prototype.

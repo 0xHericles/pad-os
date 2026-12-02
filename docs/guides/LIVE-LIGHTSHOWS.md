@@ -36,6 +36,28 @@ Open the Flower set. Press **Session View** and launch **A2 · Arpejo longo** (f
 
 You can close the terminal throughout the performance. Live owns the APC64 ports. The separate `pad run --hardware` bench acquires those ports directly and should be stopped before using this integration.
 
+## Play the eight touch strips
+
+```sh
+pad live strips
+pad live strips build "PAD OS Performance FX.adg"
+```
+
+The CLI builds a Live 12 Audio Effect Rack from native effects in your local Core Library. Use `--core-library DIR` to select the library explicitly. Drop the rack on **Main** to process both Session clips and Note Grid cuts. Right-click its title bar and enable **Lock to Control Surface (Flower APC64)**. Select **Note Grid** again and press **DEVICE** on the controller. The rack can stay locked while you change tracks and switch pad pages. The lock can be checked in the same menu whenever you reopen the set.
+
+| Strip | Macro | How to play it |
+| --- | --- | --- |
+| 1 | Bass Cut | Pull bass out of the build, then bring it back on the downbeat. |
+| 2 | Treble Cut | Soften the top end before opening the mix back up. |
+| 3 | Pulse | Introduce eighth-note tremolo. |
+| 4 | Stutter | Increase the chance of a tempo-synced repeat during a fill. |
+| 5 | Dub Echo | Add synchronized delay taps. The wet signal tops out at 40%. |
+| 6 | Space | Open a 2.6-second reverb tail. |
+| 7 | Grit | Blend in an 8-bit, downsampled texture. |
+| 8 | Volume | Slide up to increase the full mix. The bottom is silent and the top is unity gain (0 dB). |
+
+The first seven strips start at zero and Volume starts at the top. **VOLUME** and **PAN** still address the tracks in the current bank. In the prepared Flower set, **SEND** cycles between the Atmosfera reverb and Dub Echo delay, and **CHANNEL STRIP** groups level, pan and sends for the selected track. **OFF** disables the strips. Hardware **CUSTOM** uses its own saved layout.
+
 ## Verification
 
 The CLI workflow can be exercised against a temporary User Library. The host regression suite covers overlapping cues, quantized launches, explicit LED-off messages, restoration, Note Mode routing and gates.
