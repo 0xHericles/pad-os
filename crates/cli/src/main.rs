@@ -70,7 +70,9 @@ fn live_command(args: &[String]) -> io::Result<()> {
         "preview" => live_preview::preview(rest),
         "status" => live::status(rest),
         "install" => live::install(rest),
-        _ => Err(invalid(format!("unknown live command: {command}. Run 'pad live --help'."))),
+        _ => Err(invalid(format!(
+            "unknown live command: {command}. Run 'pad live --help'."
+        ))),
     }
 }
 
@@ -157,7 +159,11 @@ fn doctor(args: &[String]) -> io::Result<()> {
     let (performance, native, enumeration) = if pad_midi::HARDWARE_AVAILABLE {
         ("bench_only", "live_hosted", "available_via_pad_ports")
     } else {
-        ("unsupported_platform", "unavailable", "unsupported_platform")
+        (
+            "unsupported_platform",
+            "unavailable",
+            "unsupported_platform",
+        )
     };
     if opts.values.contains_key("--json") {
         println!(
@@ -190,7 +196,9 @@ fn doctor(args: &[String]) -> io::Result<()> {
             );
         }
         if pad_midi::HARDWARE_AVAILABLE {
-            println!("Native: Live-hosted APC64 lightshows; inspect installation with 'pad live status'");
+            println!(
+                "Native: Live-hosted APC64 lightshows; inspect installation with 'pad live status'"
+            );
         } else {
             println!("Native: unavailable on this platform; try 'pad live preview A2' offline");
         }

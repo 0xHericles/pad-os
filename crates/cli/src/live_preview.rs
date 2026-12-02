@@ -106,7 +106,10 @@ fn renderer() -> io::Result<Child> {
     });
     child.map_err(|error| {
         if error.kind() == io::ErrorKind::NotFound {
-            io::Error::new(error.kind(), "install Python 3 to preview the Live renderer")
+            io::Error::new(
+                error.kind(),
+                "install Python 3 to preview the Live renderer",
+            )
         } else {
             error
         }
@@ -154,6 +157,8 @@ pub(super) fn preview(args: &[String]) -> io::Result<()> {
     if status.success() {
         Ok(())
     } else {
-        Err(io::Error::other(format!("Live preview exited with {status}")))
+        Err(io::Error::other(format!(
+            "Live preview exited with {status}"
+        )))
     }
 }

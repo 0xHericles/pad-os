@@ -39,8 +39,7 @@ fn default_library() -> io::Result<PathBuf> {
     use std::env;
     use std::process::Command;
 
-    let home =
-        PathBuf::from(env::var_os("HOME").ok_or_else(|| invalid("use --user-library DIR"))?);
+    let home = PathBuf::from(env::var_os("HOME").ok_or_else(|| invalid("use --user-library DIR"))?);
     let prefs = home.join("Library/Preferences/Ableton");
     let configs = match fs::read_dir(prefs) {
         Ok(dirs) => dirs,
@@ -73,7 +72,8 @@ fn default_library() -> io::Result<PathBuf> {
                 )));
             }
             // xmllint terminates its output with a newline, including on an empty result.
-            let value = String::from_utf8(out.stdout).map_err(|_| invalid("invalid Live library path"))?;
+            let value =
+                String::from_utf8(out.stdout).map_err(|_| invalid("invalid Live library path"))?;
             Ok(value.trim_end_matches('\n').to_owned())
         };
         let dir = PathBuf::from(attr("ProjectPath")?);
@@ -171,7 +171,9 @@ pub(super) fn status(args: &[String]) -> io::Result<()> {
     if current {
         Ok(())
     } else {
-        Err(io::Error::other("Live integration needs installation or an update"))
+        Err(io::Error::other(
+            "Live integration needs installation or an update",
+        ))
     }
 }
 
