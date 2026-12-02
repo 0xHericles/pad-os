@@ -65,7 +65,9 @@ fn live_command(args: &[String]) -> io::Result<()> {
             "preview" => "pad live preview CUE [--beat BEAT] [--bpm BPM] [--json]",
             "status" => "pad live status [--user-library DIR] [--json]",
             "install" => "pad live install [--user-library DIR]",
-            "strips" => "pad live strips [--json] | pad live strips build OUTPUT.adg [--core-library DIR]",
+            "strips" => {
+                "pad live strips [--json] | pad live strips build OUTPUT.adg [--core-library DIR]"
+            }
             _ => return Err(invalid(format!("unknown live command: {command}"))),
         };
         println!("Usage: {usage}");
@@ -77,9 +79,7 @@ fn live_command(args: &[String]) -> io::Result<()> {
         "status" => live::status(rest),
         "install" => live::install(rest),
         "strips" => live_strips::strips(rest),
-        _ => Err(invalid(format!(
-            "unknown live command: {command}. Run 'pad live --help'."
-        ))),
+        _ => Err(invalid(format!("unknown live command: {command}. Run 'pad live --help'."))),
     }
 }
 
@@ -166,11 +166,7 @@ fn doctor(args: &[String]) -> io::Result<()> {
     let (performance, native, enumeration) = if pad_midi::HARDWARE_AVAILABLE {
         ("bench_only", "live_hosted", "available_via_pad_ports")
     } else {
-        (
-            "unsupported_platform",
-            "unavailable",
-            "unsupported_platform",
-        )
+        ("unsupported_platform", "unavailable", "unsupported_platform")
     };
     if opts.values.contains_key("--json") {
         println!(
@@ -203,9 +199,7 @@ fn doctor(args: &[String]) -> io::Result<()> {
             );
         }
         if pad_midi::HARDWARE_AVAILABLE {
-            println!(
-                "Native: Live-hosted APC64 lightshows; inspect installation with 'pad live status'"
-            );
+            println!("Native: Live-hosted APC64 lightshows; inspect installation with 'pad live status'");
         } else {
             println!("Native: unavailable on this platform; try 'pad live preview A2' offline");
         }

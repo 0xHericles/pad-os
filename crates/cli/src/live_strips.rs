@@ -17,6 +17,7 @@ struct StripMap {
 #[derive(Deserialize)]
 struct Strip {
     strip: usize,
+    rack_macro: usize,
     name: String,
     description: String,
     default: u8,
@@ -28,11 +29,12 @@ fn list(args: &[String]) -> io::Result<()> {
         print!("{MANIFEST}");
     } else {
         let map: StripMap = serde_json::from_str(MANIFEST)?;
-        println!("{}\nStrip  Control     Default (0–127)  Action", map.rack);
+        println!("{}", map.rack);
+        println!("Strip  Live macro  Control     Default (0–127)  Action");
         for strip in map.strips {
             println!(
-                "{:>5}  {:<10}  {:>15}  {}",
-                strip.strip, strip.name, strip.default, strip.description
+                "{:>5}  {:>10}  {:<10}  {:>15}  {}",
+                strip.strip, strip.rack_macro, strip.name, strip.default, strip.description
             );
         }
     }
@@ -102,7 +104,9 @@ fn bundle_version(app: &std::path::Path) -> Vec<u32> {
 
 #[cfg(not(target_os = "macos"))]
 fn default_core_library() -> io::Result<PathBuf> {
-    Err(invalid("pass --core-library DIR for the Live 12 Core Library"))
+    Err(invalid(
+        "pass --core-library DIR for the Live 12 Core Library",
+    ))
 }
 
 fn build(args: &[String]) -> io::Result<()> {

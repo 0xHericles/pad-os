@@ -26,8 +26,10 @@ fn native_listing_explains_all_eight_controls_without_live_or_python() {
     assert!(text.status.success());
     let text = String::from_utf8(text.stdout).unwrap();
     assert!(text.contains(manifest["rack"].as_str().unwrap()));
+    let native_bank = [1, 2, 5, 6, 3, 4, 7, 8];
     for (index, mapping) in mappings.iter().enumerate() {
         assert_eq!(mapping["strip"], index + 1);
+        assert_eq!(mapping["rack_macro"], native_bank[index]);
         assert_eq!(mapping["default"], if index == 7 { 127 } else { 0 });
         assert!(text.contains(mapping["name"].as_str().unwrap()));
         assert!(!mapping["description"].as_str().unwrap().is_empty());
@@ -60,7 +62,7 @@ fn invalid_builds_do_not_touch_the_destination() {
 
 #[test]
 #[ignore = "requires an installed Live 12 Core Library; set PAD_OS_TEST_CORE_LIBRARY"]
-fn generated_rack_starts_at_unity_and_maps_volume_from_silence_to_unity() {
+fn generated_rack_matches_the_physical_device_bank_and_starts_at_unity() {
     let core = std::env::var("PAD_OS_TEST_CORE_LIBRARY").expect("set PAD_OS_TEST_CORE_LIBRARY");
     let dir = std::env::temp_dir().join(format!("pad-strips-volume-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
@@ -76,12 +78,33 @@ import gzip, sys, xml.etree.ElementTree as ET
 with gzip.open(sys.argv[1]) as file:
     preset = ET.parse(file).getroot().find('GroupDevicePreset')
 rack = preset.find('Device/AudioEffectGroupDevice')
-defaults = [0]*7 + [127]
-for i, value in enumerate(defaults):
-    assert float(rack.find(f'MacroDefaults.{i}').get('Value')) == value
-    assert float(rack.find(f'MacroControls.{i}/Manual').get('Value')) == value
-assert rack.find('MacroDisplayNames.7').get('Value') == 'Volume'
-volume = preset.find('.//DevicePresets/AbletonDevicePreset/Device/StereoGain')
+# An eight-visible-macro DEVICE bank on the APC64 does not use sequential slots.
+native_bank = (0, 1, 4, 5, 2, 3, 6, 7)
+colors = (41, 41, 41, 55, 27, 27, 69, 69)
+names = ('Bass Cut', 'Treble Cut', 'Pulse', 'Stutter', 'Dub Echo', 'Space', 'Grit', 'Volume')
+targets = ('LowShelfGain', 'HighShelfGain', 'Modulation_Amount', 'Chance',
+           'DryWet', 'MixDirect', 'DryWet', 'Gain')
+devices = preset.findall('BranchPresets/AudioEffectBranchPreset/DevicePresets/AbletonDevicePreset/Device/*')
+assert tuple(d.find('UserName').get('Value') for d in devices) == names
+assert int(rack.find('NumVisibleMacroControls').get('Value')) == 8
+for i, slot in enumerate(native_bank):
+    default = 127 if i == 7 else 0
+    assert rack.find(f'MacroDisplayNames.{slot}').get('Value') == names[i]
+    assert int(rack.find(f'MacroColor.{slot}').get('Value')) == colors[i]
+    assert float(rack.find(f'MacroDefaults.{slot}').get('Value')) == default
+    assert float(rack.find(f'MacroControls.{slot}/Manual').get('Value')) == default
+    key = devices[i].find(targets[i] + '/KeyMidi')
+    assert key.find('NoteOrController').get('Value') == str(slot)
+    assert key.find('Channel').get('Value') == '16'
+    expected = [key]
+    if i < 7:
+        gate = devices[i].find('On/KeyMidi')
+        assert gate.find('NoteOrController').get('Value') == str(slot)
+        assert gate.find('Channel').get('Value') == '16'
+        expected.append(gate)
+    assert set(devices[i].iter('KeyMidi')) == set(expected)
+volume = devices[-1]
+assert volume.tag == 'StereoGain'
 assert volume.find('On/Manual').get('Value') == 'true'
 assert volume.find('On/KeyMidi') is None
 gain = volume.find('Gain')
