@@ -408,6 +408,8 @@ dependencies = [
  "pad-runtime",
  "pad-shows",
  "pad-studio",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
